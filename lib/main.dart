@@ -204,7 +204,11 @@ final Map<String, WidgetBuilder> _appRoutes = {
 };
 
 Route<dynamic> _buildNamedRoute(RouteSettings settings) {
-  final resolvedName = OfflineSessionService.resolveRoute(settings.name);
+  final requestedName = (settings.name ?? '').trim();
+  final initialName = requestedName.isEmpty || requestedName == '/'
+      ? '/app-shell'
+      : requestedName;
+  final resolvedName = OfflineSessionService.resolveRoute(initialName);
   final builder = _appRoutes[resolvedName] ?? _appRoutes['/app-shell']!;
 
   return _AppPageRoute<void>(
@@ -358,6 +362,13 @@ class _PermissionRouteGuard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The app shell resolves onboarding, login, and session recovery itself.
+    // Waiting for a cached user here can leave the first page on the splash
+    // screen when local storage is slow or unavailable.
+    if (routeName == '/app-shell') {
+      return child;
+    }
+
     return FutureBuilder<Map<String, dynamic>?>(
       future: AuthService().currentUser(),
       builder: (context, snapshot) {
@@ -1156,14 +1167,36 @@ class _AppEntryPointState extends State<AppEntryPoint> {
     });
   }
 
-  Future<_LaunchDecision> _safeResolveLaunchState() {
-    return _resolveLaunchState().timeout(
-      _launchDecisionTimeout,
-      onTimeout: () => _resolveCachedLaunchState().timeout(
-        const Duration(seconds: 2),
-        onTimeout: () => const _LaunchDecision(state: _LaunchState.login),
-      ),
-    );
+  Future<_LaunchDecision> _safeResolveLaunchState() async {
+    try {
+      return await _resolveLaunchState().timeout(
+        _launchDecisionTimeout,
+        onTimeout: () => _resolveCachedLaunchState().timeout(
+          const Duration(seconds: 2),
+          onTimeout: () => const _LaunchDecision(state: _LaunchState.login),
+        ),
+      );
+    } catch (error, stackTrace) {
+      assert(() {
+        debugPrint('[startup] launch resolution failed: $error');
+        debugPrintStack(stackTrace: stackTrace);
+        return true;
+      }());
+      try {
+        return await _resolveCachedLaunchState().timeout(
+          const Duration(seconds: 2),
+          onTimeout: () => const _LaunchDecision(state: _LaunchState.login),
+        );
+      } catch (fallbackError) {
+        assert(() {
+          debugPrint('[startup] cached launch recovery failed: $fallbackError');
+          return true;
+        }());
+        // A launch-state failure must never grant access to an authenticated
+        // route. Returning to login also lets the user recover from startup.
+        return const _LaunchDecision(state: _LaunchState.login);
+      }
+    }
   }
 
   Future<_LaunchDecision> _resolveLaunchState() async {

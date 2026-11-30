@@ -320,16 +320,30 @@ class _CreateCardScreenState extends State<CreateCardScreen> {
   bool get _isBalanceCard => _cardType == 'standard' || _cardType == 'delivery';
   bool get _requiresTargetedPrivateCard => !_isBalanceCard;
   bool get _mustCreatePrivateBalanceCard =>
-      _isBalanceCard &&
-      (!_canIssueGeneralBalanceCards ||
-          _appPermissions.isDriverRole ||
-          !_isVerifiedAccount);
+      _mustCreatePrivateBalanceCardForType(_cardType);
+  bool _mustCreatePrivateBalanceCardForType(String type) {
+    final normalizedType = type.trim().toLowerCase();
+    final isBalanceType =
+        normalizedType == 'standard' || normalizedType == 'delivery';
+    return isBalanceType &&
+        (!_canIssueGeneralBalanceCards ||
+            _appPermissions.isDriverRole ||
+            !_isVerifiedAccount);
+  }
+
+  String _effectiveVisibilityScopeForType(String type) {
+    final normalizedType = type.trim().toLowerCase();
+    final isBalanceType =
+        normalizedType == 'standard' || normalizedType == 'delivery';
+    return _isTrialMode ||
+            !isBalanceType ||
+            _mustCreatePrivateBalanceCardForType(normalizedType)
+        ? 'restricted'
+        : _visibilityScope;
+  }
+
   String get _effectiveVisibilityScope =>
-      _isTrialMode ||
-          _requiresTargetedPrivateCard ||
-          _mustCreatePrivateBalanceCard
-      ? 'restricted'
-      : _visibilityScope;
+      _effectiveVisibilityScopeForType(_cardType);
   bool get _needsTypeDetails =>
       _isAppointmentCard ||
       _isQueueCard ||
@@ -522,6 +536,11 @@ class _CreateCardScreenState extends State<CreateCardScreen> {
       return 0;
     }
     final normalizedType = type.trim().toLowerCase();
+    final isBalanceType =
+        normalizedType == 'standard' || normalizedType == 'delivery';
+    if (isBalanceType && !isPrivate) {
+      return 0;
+    }
     var fee = switch (normalizedType) {
       'single_use' => _feeAmount('singleUseTicketIssueCost'),
       'appointment' => _feeAmount('appointmentTicketIssueCost'),
@@ -3355,9 +3374,12 @@ class _CreateCardScreenState extends State<CreateCardScreen> {
               runSpacing: 12,
               children: visibleTypes.map((type) {
                 final isSelected = _cardType == type;
+                final typeVisibilityScope = _effectiveVisibilityScopeForType(
+                  type,
+                );
                 final fee = _issueFeePerCardForType(
                   type,
-                  isPrivate: _effectiveVisibilityScope == 'restricted',
+                  isPrivate: typeVisibilityScope == 'restricted',
                 );
                 return SizedBox(
                   width: cardWidth,

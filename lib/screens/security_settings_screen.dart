@@ -741,6 +741,7 @@ class _SecuritySettingsScreenState extends State<SecuritySettingsScreen> {
           pin: pin,
           currentPin: confirmation.securityPin,
           otpCode: confirmation.otpCode,
+          localAuthMethod: confirmation.method,
         );
         final user = payload['user'];
         if (user is Map) {
@@ -822,6 +823,7 @@ class _SecuritySettingsScreenState extends State<SecuritySettingsScreen> {
       final payload = await _apiService.removeSecurityPin(
         currentPin: confirmation.securityPin,
         otpCode: confirmation.otpCode,
+        localAuthMethod: confirmation.method,
       );
       final user = payload['user'];
       if (user is Map) {

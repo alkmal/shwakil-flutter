@@ -64,6 +64,7 @@ class _StoreManagementScreenState extends State<StoreManagementScreen>
   bool _loading = true;
   bool _syncing = false;
   bool _creatingInvoice = false;
+  bool _showFilters = false;
   String? _stockAlertFilter;
   String? _error;
   String _productSearchQuery = '';
@@ -422,33 +423,52 @@ class _StoreManagementScreenState extends State<StoreManagementScreen>
             }
 
             return CallbackShortcuts(
-              bindings: <ShortcutActivator, VoidCallback>{
-                const SingleActivator(LogicalKeyboardKey.f2):
-                    onF2 ?? () => primaryFocusNode?.requestFocus(),
-                const SingleActivator(LogicalKeyboardKey.f3): () {},
-                const SingleActivator(LogicalKeyboardKey.f4): onF4 ?? () {},
-                const SingleActivator(LogicalKeyboardKey.f5): () {},
-                const SingleActivator(LogicalKeyboardKey.f7): () {},
-                const SingleActivator(LogicalKeyboardKey.f8): () {},
-                const SingleActivator(LogicalKeyboardKey.f9): () {},
-                const SingleActivator(LogicalKeyboardKey.f6): submitForm,
-                const SingleActivator(LogicalKeyboardKey.enter, control: true):
-                    submitForm,
-                const SingleActivator(LogicalKeyboardKey.keyF, control: true):
-                    onF2 ?? () => primaryFocusNode?.requestFocus(),
-                const SingleActivator(LogicalKeyboardKey.digit1, alt: true):
-                    () {},
-                const SingleActivator(LogicalKeyboardKey.digit2, alt: true):
-                    () {},
-                const SingleActivator(LogicalKeyboardKey.digit3, alt: true):
-                    () {},
-                const SingleActivator(LogicalKeyboardKey.digit4, alt: true):
-                    () {},
-                const SingleActivator(LogicalKeyboardKey.digit5, alt: true):
-                    () {},
-                const SingleActivator(LogicalKeyboardKey.digit6, alt: true):
-                    () {},
-              },
+              bindings: MediaQuery.sizeOf(formContext).width >= 800
+                  ? <ShortcutActivator, VoidCallback>{
+                      const SingleActivator(LogicalKeyboardKey.f2):
+                          onF2 ?? () => primaryFocusNode?.requestFocus(),
+                      const SingleActivator(LogicalKeyboardKey.f3): () {},
+                      const SingleActivator(LogicalKeyboardKey.f4):
+                          onF4 ?? () {},
+                      const SingleActivator(LogicalKeyboardKey.f5): () {},
+                      const SingleActivator(LogicalKeyboardKey.f7): () {},
+                      const SingleActivator(LogicalKeyboardKey.f8): () {},
+                      const SingleActivator(LogicalKeyboardKey.f9): () {},
+                      const SingleActivator(LogicalKeyboardKey.f6): submitForm,
+                      const SingleActivator(
+                        LogicalKeyboardKey.enter,
+                        control: true,
+                      ): submitForm,
+                      const SingleActivator(
+                        LogicalKeyboardKey.keyF,
+                        control: true,
+                      ): onF2 ?? () => primaryFocusNode?.requestFocus(),
+                      const SingleActivator(
+                        LogicalKeyboardKey.digit1,
+                        alt: true,
+                      ): () {},
+                      const SingleActivator(
+                        LogicalKeyboardKey.digit2,
+                        alt: true,
+                      ): () {},
+                      const SingleActivator(
+                        LogicalKeyboardKey.digit3,
+                        alt: true,
+                      ): () {},
+                      const SingleActivator(
+                        LogicalKeyboardKey.digit4,
+                        alt: true,
+                      ): () {},
+                      const SingleActivator(
+                        LogicalKeyboardKey.digit5,
+                        alt: true,
+                      ): () {},
+                      const SingleActivator(
+                        LogicalKeyboardKey.digit6,
+                        alt: true,
+                      ): () {},
+                    }
+                  : const <ShortcutActivator, VoidCallback>{},
               child: Focus(
                 autofocus: true,
                 child: Scaffold(
@@ -3299,39 +3319,42 @@ class _StoreManagementScreenState extends State<StoreManagementScreen>
         ? Map<String, dynamic>.from(_snapshot['workspace'] as Map)
         : const <String, dynamic>{};
     return CallbackShortcuts(
-      bindings: <ShortcutActivator, VoidCallback>{
-        if (_permissions.canCreateStoreSales)
-          const SingleActivator(LogicalKeyboardKey.f2): () =>
-              unawaited(_createInvoice(quickSale: true)),
-        if (_permissions.canCreateStoreSales ||
-            _permissions.canCreateStorePurchases)
-          const SingleActivator(LogicalKeyboardKey.f3): () =>
-              unawaited(_createInvoice()),
-        const SingleActivator(LogicalKeyboardKey.f5): () => unawaited(_sync()),
-        const SingleActivator(LogicalKeyboardKey.digit1, alt: true): () =>
-            _tabs.animateTo(0),
-        const SingleActivator(LogicalKeyboardKey.digit2, alt: true): () =>
-            _tabs.animateTo(1),
-        const SingleActivator(LogicalKeyboardKey.digit3, alt: true): () =>
-            _tabs.animateTo(2),
-        const SingleActivator(LogicalKeyboardKey.digit4, alt: true): () =>
-            _tabs.animateTo(3),
-        const SingleActivator(LogicalKeyboardKey.digit5, alt: true): () =>
-            _tabs.animateTo(4),
-        const SingleActivator(LogicalKeyboardKey.digit6, alt: true): () =>
-            _tabs.animateTo(5),
-        if (_permissions.canManageStoreInventory && _tabs.index == 1)
-          const SingleActivator(LogicalKeyboardKey.f7): () =>
-              unawaited(_addProduct()),
-        if (_permissions.canManageStoreInventory && _tabs.index == 2)
-          const SingleActivator(LogicalKeyboardKey.f8): () =>
-              unawaited(_addWarehouse()),
-        if (_permissions.canManageStoreDebts && _tabs.index == 4)
-          const SingleActivator(LogicalKeyboardKey.f9): () =>
-              unawaited(_addParty()),
-        const SingleActivator(LogicalKeyboardKey.keyF, control: true):
-            _focusCurrentSearch,
-      },
+      bindings: MediaQuery.sizeOf(context).width >= 900
+          ? <ShortcutActivator, VoidCallback>{
+              if (_permissions.canCreateStoreSales)
+                const SingleActivator(LogicalKeyboardKey.f2): () =>
+                    unawaited(_createInvoice(quickSale: true)),
+              if (_permissions.canCreateStoreSales ||
+                  _permissions.canCreateStorePurchases)
+                const SingleActivator(LogicalKeyboardKey.f3): () =>
+                    unawaited(_createInvoice()),
+              const SingleActivator(LogicalKeyboardKey.f5): () =>
+                  unawaited(_sync()),
+              const SingleActivator(LogicalKeyboardKey.digit1, alt: true): () =>
+                  _tabs.animateTo(0),
+              const SingleActivator(LogicalKeyboardKey.digit2, alt: true): () =>
+                  _tabs.animateTo(1),
+              const SingleActivator(LogicalKeyboardKey.digit3, alt: true): () =>
+                  _tabs.animateTo(2),
+              const SingleActivator(LogicalKeyboardKey.digit4, alt: true): () =>
+                  _tabs.animateTo(3),
+              const SingleActivator(LogicalKeyboardKey.digit5, alt: true): () =>
+                  _tabs.animateTo(4),
+              const SingleActivator(LogicalKeyboardKey.digit6, alt: true): () =>
+                  _tabs.animateTo(5),
+              if (_permissions.canManageStoreInventory && _tabs.index == 1)
+                const SingleActivator(LogicalKeyboardKey.f7): () =>
+                    unawaited(_addProduct()),
+              if (_permissions.canManageStoreInventory && _tabs.index == 2)
+                const SingleActivator(LogicalKeyboardKey.f8): () =>
+                    unawaited(_addWarehouse()),
+              if (_permissions.canManageStoreDebts && _tabs.index == 4)
+                const SingleActivator(LogicalKeyboardKey.f9): () =>
+                    unawaited(_addParty()),
+              const SingleActivator(LogicalKeyboardKey.keyF, control: true):
+                  _focusCurrentSearch,
+            }
+          : const <ShortcutActivator, VoidCallback>{},
       child: Focus(
         autofocus: true,
         child: Scaffold(
@@ -3342,6 +3365,18 @@ class _StoreManagementScreenState extends State<StoreManagementScreen>
                   l.text('إدارة المخزون', 'Inventory management'),
             ),
             actions: [
+              if (_tabs.index == 1 || _tabs.index == 4)
+                IconButton(
+                  tooltip: _showFilters
+                      ? l.text('إخفاء الفلاتر', 'Hide filters')
+                      : l.text('الفلاتر', 'Filters'),
+                  onPressed: () => setState(() => _showFilters = !_showFilters),
+                  icon: Icon(
+                    _showFilters
+                        ? Icons.filter_alt_off_rounded
+                        : Icons.filter_alt_rounded,
+                  ),
+                ),
               IconButton(
                 onPressed: _syncing ? null : _sync,
                 icon: _syncing
@@ -3417,7 +3452,9 @@ class _StoreManagementScreenState extends State<StoreManagementScreen>
           body: _loading
               ? const ShwakelPageLoadingContent()
               : ResponsiveScaffoldContainer(
-                  padding: const EdgeInsets.all(16),
+                  padding: EdgeInsets.all(
+                    MediaQuery.sizeOf(context).width < 600 ? 10 : 18,
+                  ),
                   child: Column(
                     children: [
                       if (_error != null)
@@ -3508,9 +3545,9 @@ class _StoreManagementScreenState extends State<StoreManagementScreen>
         LayoutBuilder(
           builder: (context, constraints) {
             final width = constraints.maxWidth;
-            final columns = width >= 980
+            final columns = width >= 1120
                 ? 3
-                : width >= 360
+                : width >= 620
                 ? 2
                 : 1;
             return GridView.builder(
@@ -3521,7 +3558,7 @@ class _StoreManagementScreenState extends State<StoreManagementScreen>
                 crossAxisCount: columns,
                 mainAxisSpacing: 10,
                 crossAxisSpacing: 10,
-                mainAxisExtent: 116,
+                mainAxisExtent: width < 620 ? 88 : 116,
               ),
               itemBuilder: (context, index) {
                 final card = cards[index];
@@ -3738,63 +3775,95 @@ class _StoreManagementScreenState extends State<StoreManagementScreen>
 
   Widget _storeQuickActions() {
     final l = context.loc;
-    final actions = <Widget>[
-      if (_permissions.canCreateStoreSales)
-        FilledButton.icon(
-          onPressed: () => unawaited(_createInvoice(quickSale: true)),
-          icon: const Icon(Icons.point_of_sale_rounded),
-          label: Text(l.text('بيع سريع • F2', 'Quick sale • F2')),
-        ),
-      if (_permissions.canCreateStoreSales)
-        OutlinedButton.icon(
-          onPressed: () => unawaited(_createInvoice(initialType: 'sale')),
-          icon: const Icon(Icons.receipt_long_rounded),
-          label: Text(l.text('فاتورة بيع', 'Sale invoice')),
-        ),
-      if (_permissions.canCreateStorePurchases)
-        OutlinedButton.icon(
-          onPressed: () => unawaited(_createInvoice(initialType: 'purchase')),
-          icon: const Icon(Icons.add_shopping_cart_rounded),
-          label: Text(l.text('فاتورة شراء', 'Purchase invoice')),
-        ),
-      if (_permissions.canManageStoreInventory)
-        OutlinedButton.icon(
-          onPressed: _addProduct,
-          icon: const Icon(Icons.add_box_rounded),
-          label: Text(l.text('إضافة صنف • F7', 'Add item • F7')),
-        ),
-      if (_permissions.canManageStoreInventory)
-        OutlinedButton.icon(
-          onPressed: _addWarehouse,
-          icon: const Icon(Icons.warehouse_rounded),
-          label: Text(l.text('إضافة مخزن • F8', 'Add warehouse • F8')),
-        ),
-      if (_permissions.canManageStoreDebts)
-        OutlinedButton.icon(
-          onPressed: _addParty,
-          icon: const Icon(Icons.person_add_alt_rounded),
-          label: Text(l.text('إضافة حساب • F9', 'Add account • F9')),
-        ),
-    ];
     return ShwakelCard(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            l.text('اختصارات وإجراءات سريعة', 'Quick actions'),
-            style: AppTheme.h3,
+          Text(l.text('إجراءات المحل', 'Store actions'), style: AppTheme.h3),
+          const SizedBox(height: 10),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final narrow = constraints.maxWidth < 700;
+              final primaryActions = <Widget>[
+                if (_permissions.canCreateStoreSales)
+                  FilledButton.icon(
+                    onPressed: () => unawaited(_createInvoice(quickSale: true)),
+                    icon: const Icon(Icons.point_of_sale_rounded),
+                    label: Text(l.text('بيع سريع', 'Quick sale')),
+                  ),
+                if (_permissions.canCreateStoreSales ||
+                    _permissions.canCreateStorePurchases)
+                  OutlinedButton.icon(
+                    onPressed: () => unawaited(_createInvoice()),
+                    icon: const Icon(Icons.receipt_long_rounded),
+                    label: Text(l.text('فاتورة جديدة', 'New invoice')),
+                  ),
+                if (_permissions.canManageStoreInventory)
+                  OutlinedButton.icon(
+                    onPressed: _addProduct,
+                    icon: const Icon(Icons.add_box_rounded),
+                    label: Text(l.text('إضافة صنف', 'Add item')),
+                  ),
+              ];
+              final secondaryActions = <PopupMenuEntry<String>>[
+                if (_permissions.canManageStoreInventory)
+                  PopupMenuItem(
+                    value: 'warehouse',
+                    child: Text(l.text('إضافة مخزن', 'Add warehouse')),
+                  ),
+                if (_permissions.canManageStoreDebts)
+                  PopupMenuItem(
+                    value: 'account',
+                    child: Text(l.text('إضافة حساب', 'Add account')),
+                  ),
+              ];
+              final menu = secondaryActions.isEmpty
+                  ? const SizedBox.shrink()
+                  : PopupMenuButton<String>(
+                      tooltip: l.text('إجراءات أخرى', 'More actions'),
+                      onSelected: (value) {
+                        if (value == 'warehouse') unawaited(_addWarehouse());
+                        if (value == 'account') unawaited(_addParty());
+                      },
+                      itemBuilder: (_) => secondaryActions,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.more_horiz_rounded),
+                            const SizedBox(width: 6),
+                            Text(l.text('المزيد', 'More')),
+                          ],
+                        ),
+                      ),
+                    );
+              if (narrow) {
+                return Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    ...primaryActions.map(
+                      (action) => ConstrainedBox(
+                        constraints: const BoxConstraints(minWidth: 140),
+                        child: action,
+                      ),
+                    ),
+                    menu,
+                  ],
+                );
+              }
+              return Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [...primaryActions, menu],
+              );
+            },
           ),
-          const SizedBox(height: 5),
-          Text(
-            l.text(
-              'البيع والفواتير والأصناف والمخازن في مكان واحد.',
-              'Open cashier, invoices, items, and warehouses from one place.',
-            ),
-            style: AppTheme.caption,
-          ),
-          const SizedBox(height: 12),
-          Wrap(spacing: 8, runSpacing: 8, children: actions),
         ],
       ),
     );
@@ -4582,6 +4651,77 @@ class _StoreManagementScreenState extends State<StoreManagementScreen>
     quantity.dispose();
   }
 
+  Widget _storeDataActionsMenu({required bool forAccounts}) =>
+      PopupMenuButton<String>(
+        tooltip: context.loc.text('إجراءات البيانات', 'Data actions'),
+        onSelected: (action) {
+          switch (action) {
+            case 'export_store':
+              unawaited(_exportWorkspaceExcel());
+              break;
+            case 'export_products':
+              unawaited(_exportProductsExcel());
+              break;
+            case 'import_products':
+              unawaited(_importProductsFile());
+              break;
+            case 'products_template':
+              unawaited(_downloadProductsTemplate());
+              break;
+            case 'import_accounts':
+              unawaited(_importPartiesFile());
+              break;
+            case 'accounts_template':
+              unawaited(_downloadAccountsTemplate());
+              break;
+          }
+        },
+        itemBuilder: (_) => [
+          PopupMenuItem(
+            value: 'export_store',
+            child: Text(
+              context.loc.text('تصدير بيانات المحل', 'Export store data'),
+            ),
+          ),
+          if (!forAccounts)
+            PopupMenuItem(
+              value: 'export_products',
+              child: Text(context.loc.text('تصدير الأصناف', 'Export items')),
+            ),
+          PopupMenuItem(
+            value: forAccounts ? 'import_accounts' : 'import_products',
+            child: Text(
+              forAccounts
+                  ? context.loc.text('استيراد حسابات', 'Import accounts')
+                  : context.loc.text('استيراد أصناف', 'Import items'),
+            ),
+          ),
+          PopupMenuItem(
+            value: forAccounts ? 'accounts_template' : 'products_template',
+            child: Text(
+              forAccounts
+                  ? context.loc.text('قالب الحسابات', 'Accounts template')
+                  : context.loc.text('قالب الأصناف', 'Items template'),
+            ),
+          ),
+        ],
+        child: Container(
+          decoration: BoxDecoration(
+            border: Border.all(color: AppTheme.primary.withValues(alpha: 0.25)),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 10, 8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.more_horiz_rounded, size: 20),
+              const SizedBox(width: 6),
+              Text(context.loc.text('إجراءات', 'Actions')),
+            ],
+          ),
+        ),
+      );
+
   Widget _productsView() {
     final searchedProducts = _filterProducts(_products, _productSearchQuery);
     final products = switch (_stockAlertFilter) {
@@ -4595,123 +4735,79 @@ class _StoreManagementScreenState extends State<StoreManagementScreen>
         if (_permissions.canManageStoreInventory) ...[
           Align(
             alignment: AlignmentDirectional.centerStart,
+            child: _storeDataActionsMenu(forAccounts: false),
+          ),
+          const SizedBox(height: 8),
+        ],
+        if (_showFilters) ...[
+          _searchField(
+            controller: _productSearchController,
+            focusNode: _productSearchFocusNode,
+            label: context.loc.text('بحث في الأصناف', 'Search items'),
+            hint: context.loc.text(
+              'اسم الصنف أو الباركود أو الوحدة',
+              'Item name, barcode, or unit',
+            ),
+            onChanged: (value) => setState(() => _productSearchQuery = value),
+            onClear: () {
+              _productSearchController.clear();
+              setState(() => _productSearchQuery = '');
+            },
+          ),
+          const SizedBox(height: 8),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
             child: Wrap(
               spacing: 8,
               runSpacing: 8,
               children: [
-                OutlinedButton.icon(
-                  onPressed: _exportWorkspaceExcel,
-                  icon: const Icon(Icons.download_rounded),
+                FilterChip(
+                  selected: _stockAlertFilter == 'all',
+                  avatar: Icon(
+                    _stockAlertFilter == 'all'
+                        ? Icons.filter_alt
+                        : Icons.warning_amber_rounded,
+                    size: 18,
+                  ),
                   label: Text(
-                    context.loc.text('تصدير بيانات المحل', 'Export store data'),
+                    '${context.loc.text('تنبيهات المخزون', 'Stock alerts')} (${_stockAlerts.length})',
+                  ),
+                  onSelected: (selected) => setState(
+                    () => _stockAlertFilter = selected ? 'all' : null,
                   ),
                 ),
-                OutlinedButton.icon(
-                  onPressed: _exportProductsExcel,
-                  icon: const Icon(Icons.inventory_2_outlined),
-                  label: Text(
-                    context.loc.text('تصدير الأصناف', 'Export items'),
+                FilterChip(
+                  selected: _stockAlertFilter == 'out',
+                  avatar: const Icon(
+                    Icons.remove_shopping_cart_outlined,
+                    size: 18,
                   ),
+                  label: Text(
+                    '${context.loc.text('نافد', 'Out')} ${_outOfStockProducts.length}',
+                  ),
+                  onSelected: _outOfStockProducts.isEmpty
+                      ? null
+                      : (selected) => setState(
+                          () => _stockAlertFilter = selected ? 'out' : null,
+                        ),
                 ),
-                OutlinedButton.icon(
-                  onPressed: _importProductsFile,
-                  icon: const Icon(Icons.upload_file_rounded),
+                FilterChip(
+                  selected: _stockAlertFilter == 'low',
+                  avatar: const Icon(Icons.warning_amber_rounded, size: 18),
                   label: Text(
-                    context.loc.text(
-                      'استيراد Excel أو CSV',
-                      'Import Excel/CSV',
-                    ),
+                    '${context.loc.text('منخفض', 'Low')} ${_lowStockProducts.length}',
                   ),
-                ),
-                TextButton.icon(
-                  onPressed: _downloadProductsTemplate,
-                  icon: const Icon(Icons.description_outlined),
-                  label: Text(
-                    context.loc.text('نموذج الاستيراد', 'Import template'),
-                  ),
+                  onSelected: _lowStockProducts.isEmpty
+                      ? null
+                      : (selected) => setState(
+                          () => _stockAlertFilter = selected ? 'low' : null,
+                        ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 6),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: Text(
-              context.loc.text(
-                'إذا احتوى الملف على عمود الكمية الحالية فسيُضبط رصيد الصنف في المخزن الافتراضي بتسوية موثقة. بدون هذا العمود تُستورد بيانات الأصناف فقط. لا تستورد فواتير شراء سابقة لنفس رصيد البداية.',
-                'If the file has a current quantity column, the default warehouse balance is set through an audited adjustment. Without it, only item details are imported. Do not reimport purchase invoices already included in that opening stock.',
-              ),
-              style: AppTheme.caption,
-            ),
-          ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
         ],
-        _searchField(
-          controller: _productSearchController,
-          focusNode: _productSearchFocusNode,
-          label: context.loc.text('بحث في الأصناف', 'Search items'),
-          hint: context.loc.text(
-            'اسم الصنف أو الباركود أو الوحدة',
-            'Item name, barcode, or unit',
-          ),
-          onChanged: (value) => setState(() => _productSearchQuery = value),
-          onClear: () {
-            _productSearchController.clear();
-            setState(() => _productSearchQuery = '');
-          },
-        ),
-        const SizedBox(height: 10),
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              FilterChip(
-                selected: _stockAlertFilter == 'all',
-                avatar: Icon(
-                  _stockAlertFilter == 'all'
-                      ? Icons.filter_alt
-                      : Icons.warning_amber_rounded,
-                  size: 18,
-                ),
-                label: Text(
-                  '${context.loc.text('تنبيهات المخزون', 'Stock alerts')} (${_stockAlerts.length})',
-                ),
-                onSelected: (selected) =>
-                    setState(() => _stockAlertFilter = selected ? 'all' : null),
-              ),
-              FilterChip(
-                selected: _stockAlertFilter == 'out',
-                avatar: const Icon(
-                  Icons.remove_shopping_cart_outlined,
-                  size: 18,
-                ),
-                label: Text(
-                  '${context.loc.text('نافد', 'Out')} ${_outOfStockProducts.length}',
-                ),
-                onSelected: _outOfStockProducts.isEmpty
-                    ? null
-                    : (selected) => setState(
-                        () => _stockAlertFilter = selected ? 'out' : null,
-                      ),
-              ),
-              FilterChip(
-                selected: _stockAlertFilter == 'low',
-                avatar: const Icon(Icons.warning_amber_rounded, size: 18),
-                label: Text(
-                  '${context.loc.text('منخفض', 'Low')} ${_lowStockProducts.length}',
-                ),
-                onSelected: _lowStockProducts.isEmpty
-                    ? null
-                    : (selected) => setState(
-                        () => _stockAlertFilter = selected ? 'low' : null,
-                      ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 8),
         Expanded(
           child: _products.isEmpty
               ? _empty(context.loc.text('لا توجد أصناف بعد', 'No items yet'))
@@ -8430,63 +8526,102 @@ class _StoreManagementScreenState extends State<StoreManagementScreen>
   Widget _invoicesView() => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          if (_permissions.canCreateStoreSales)
-            FilledButton.icon(
-              onPressed: () => _createInvoice(quickSale: true),
-              icon: const Icon(Icons.bolt_rounded),
-              label: Text(context.loc.text('بيع سريع (F2)', 'Quick sale (F2)')),
-            ),
-          if (_permissions.canCreateStoreSales ||
-              _permissions.canCreateStorePurchases)
-            OutlinedButton.icon(
-              onPressed: () => _createInvoice(),
-              icon: const Icon(Icons.receipt_long_rounded),
-              label: Text(
-                context.loc.text('فاتورة جديدة (F3)', 'New invoice (F3)'),
-              ),
-            ),
-          if (_permissions.canViewStoreReports ||
+      LayoutBuilder(
+        builder: (context, _) {
+          final hasSecondaryActions =
+              _permissions.canViewStoreReports ||
               _permissions.canManageStoreInventory ||
-              _permissions.canManageStoreDebts)
-            OutlinedButton.icon(
-              onPressed: _exportWorkspaceExcel,
-              icon: const Icon(Icons.download_rounded),
-              label: Text(context.loc.text('تصدير البيانات', 'Export data')),
-            ),
-          if (_permissions.canCreateStoreSales ||
-              _permissions.canCreateStorePurchases)
-            OutlinedButton.icon(
-              onPressed: _importInvoicesFile,
-              icon: const Icon(Icons.upload_file_rounded),
-              label: Text(
-                context.loc.text(
-                  'استيراد فواتير ودفعات',
-                  'Import invoices and payments',
+              _permissions.canManageStoreDebts ||
+              _permissions.canCreateStoreSales ||
+              _permissions.canCreateStorePurchases;
+          return Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              if (_permissions.canCreateStoreSales)
+                FilledButton.icon(
+                  onPressed: () => _createInvoice(quickSale: true),
+                  icon: const Icon(Icons.point_of_sale_rounded),
+                  label: Text(context.loc.text('بيع سريع', 'Quick sale')),
                 ),
-              ),
-            ),
-          if (_permissions.canCreateStoreSales ||
-              _permissions.canCreateStorePurchases)
-            TextButton.icon(
-              onPressed: _downloadInvoiceTemplate,
-              icon: const Icon(Icons.description_outlined),
-              label: Text(
-                context.loc.text('قالب الفواتير', 'Invoice template'),
-              ),
-            ),
-          Text(
-            context.loc.text(
-              'تنقل: Alt+1…6 • حفظ: F6 أو Ctrl+Enter',
-              'Navigate: Alt+1…6 • Save: F6 or Ctrl+Enter',
-            ),
-            style: AppTheme.caption,
-          ),
-        ],
+              if (_permissions.canCreateStoreSales ||
+                  _permissions.canCreateStorePurchases)
+                OutlinedButton.icon(
+                  onPressed: () => _createInvoice(),
+                  icon: const Icon(Icons.receipt_long_rounded),
+                  label: Text(context.loc.text('فاتورة جديدة', 'New invoice')),
+                ),
+              if (hasSecondaryActions)
+                PopupMenuButton<String>(
+                  tooltip: context.loc.text(
+                    'إجراءات الفواتير',
+                    'Invoice actions',
+                  ),
+                  onSelected: (action) {
+                    switch (action) {
+                      case 'export':
+                        unawaited(_exportWorkspaceExcel());
+                        break;
+                      case 'import':
+                        unawaited(_importInvoicesFile());
+                        break;
+                      case 'template':
+                        unawaited(_downloadInvoiceTemplate());
+                        break;
+                    }
+                  },
+                  itemBuilder: (_) => [
+                    if (_permissions.canViewStoreReports ||
+                        _permissions.canManageStoreInventory ||
+                        _permissions.canManageStoreDebts)
+                      PopupMenuItem(
+                        value: 'export',
+                        child: Text(
+                          context.loc.text('تصدير البيانات', 'Export data'),
+                        ),
+                      ),
+                    if (_permissions.canCreateStoreSales ||
+                        _permissions.canCreateStorePurchases)
+                      PopupMenuItem(
+                        value: 'import',
+                        child: Text(
+                          context.loc.text(
+                            'استيراد الفواتير والدفعات',
+                            'Import invoices and payments',
+                          ),
+                        ),
+                      ),
+                    if (_permissions.canCreateStoreSales ||
+                        _permissions.canCreateStorePurchases)
+                      PopupMenuItem(
+                        value: 'template',
+                        child: Text(
+                          context.loc.text(
+                            'تنزيل قالب الفواتير',
+                            'Download invoice template',
+                          ),
+                        ),
+                      ),
+                  ],
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.more_horiz_rounded),
+                        const SizedBox(width: 6),
+                        Text(context.loc.text('المزيد', 'More')),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          );
+        },
       ),
       const SizedBox(height: 10),
       Expanded(
@@ -8500,55 +8635,143 @@ class _StoreManagementScreenState extends State<StoreManagementScreen>
                         itemCount: _invoices.length,
                         separatorBuilder: (_, _) => const SizedBox(height: 8),
                         itemBuilder: (context, index) {
-                          final item = _invoices[index];
-                          return ShwakelCard(
-                            padding: const EdgeInsets.all(14),
-                            child: ListTile(
-                              contentPadding: EdgeInsets.zero,
-                              leading: Icon(
-                                item['type'] == 'sale'
-                                    ? Icons.arrow_upward_rounded
-                                    : Icons.arrow_downward_rounded,
-                              ),
-                              title: Text(
-                                '${item['isQuickSale'] == true ? context.loc.text('بيع سريع يومي', 'Daily quick sale') : item['invoiceNumber']} • ${item['partyName']}',
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppTheme.bodyBold,
-                              ),
-                              subtitle: Text(
-                                item['type'] == 'purchase' &&
-                                        !_permissions.canViewStoreProfits
-                                    ? '${context.loc.text('الكاشير', 'Cashier')}: ${item['cashierName'] ?? ''}\n${context.loc.text('تفاصيل أسعار الشراء خاصة بالحساب الرئيسي', 'Purchase prices are private to the primary account')} • ${_syncLabel(item)}'
-                                    : '${context.loc.text('الكاشير', 'Cashier')}: ${item['cashierName'] ?? ''}\n${context.loc.text('المتبقي', 'Remaining')}: ${_money(item['dueAmount'])} • ${_syncLabel(item)}',
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              trailing: Text(
-                                item['type'] == 'purchase' &&
-                                        !_permissions.canViewStoreProfits
-                                    ? '—'
-                                    : _money(item['total']),
-                              ),
-                              onTap:
-                                  _permissions.canManageStoreDebts &&
-                                      (item['type'] == 'purchase' &&
-                                              !_permissions
-                                                  .canViewStoreProfits ||
-                                          ((item['dueAmount'] as num?)
-                                                      ?.toDouble() ??
-                                                  0) >
-                                              0)
-                                  ? () => _recordInvoicePayment(item)
-                                  : null,
-                            ),
-                          );
+                          return _invoiceMobileCard(_invoices[index]);
                         },
                       ),
               ),
       ),
     ],
   );
+
+  Widget _invoiceMobileCard(Map<String, dynamic> invoice) {
+    final l = context.loc;
+    final isPurchase = invoice['type'] == 'purchase';
+    final isPrivatePurchase = isPurchase && !_permissions.canViewStoreProfits;
+    final canRecordPayment =
+        _permissions.canManageStoreDebts &&
+        (isPrivatePurchase ||
+            ((invoice['dueAmount'] as num?)?.toDouble() ?? 0) > 0);
+    final date = DateTime.tryParse(
+      invoice['occurredAt']?.toString() ?? '',
+    )?.toLocal();
+    final dateLabel = date == null
+        ? '—'
+        : '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
+
+    Widget amount(String label, dynamic value) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: AppTheme.caption),
+        const SizedBox(height: 3),
+        Text(
+          isPrivatePurchase ? '—' : _money(value),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: AppTheme.bodyBold,
+        ),
+      ],
+    );
+
+    return ShwakelCard(
+      onTap: canRecordPayment ? () => _recordInvoicePayment(invoice) : null,
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(
+                isPurchase
+                    ? Icons.south_west_rounded
+                    : Icons.north_east_rounded,
+                color: isPurchase ? AppTheme.warning : AppTheme.primary,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  invoice['isQuickSale'] == true
+                      ? l.text('بيع سريع يومي', 'Daily quick sale')
+                      : invoice['invoiceNumber']?.toString() ?? '—',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTheme.bodyBold,
+                ),
+              ),
+              Text(
+                isPurchase ? l.text('شراء', 'Purchase') : l.text('بيع', 'Sale'),
+                style: AppTheme.caption.copyWith(
+                  color: isPurchase ? AppTheme.warning : AppTheme.primary,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            invoice['partyName']?.toString().trim().isNotEmpty == true
+                ? invoice['partyName'].toString()
+                : l.text('حساب نقدي', 'Cash account'),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTheme.bodyBold,
+          ),
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 12,
+            runSpacing: 4,
+            children: [
+              Text(
+                '${l.text('التاريخ', 'Date')}: $dateLabel',
+                style: AppTheme.caption,
+              ),
+              Text(
+                '${l.text('المخزن', 'Warehouse')}: ${invoice['warehouseName'] ?? '—'}',
+                style: AppTheme.caption,
+              ),
+            ],
+          ),
+          const Divider(height: 20),
+          Row(
+            children: [
+              Expanded(
+                child: amount(l.text('الإجمالي', 'Total'), invoice['total']),
+              ),
+              Expanded(
+                child: amount(l.text('المدفوع', 'Paid'), invoice['paidAmount']),
+              ),
+              Expanded(
+                child: amount(l.text('المتبقي', 'Due'), invoice['dueAmount']),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '${invoice['cashierName'] ?? '—'} • ${invoice['paymentMethodName'] ?? '—'}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTheme.caption,
+                ),
+              ),
+              Text(_syncLabel(invoice), style: AppTheme.caption),
+            ],
+          ),
+          if (isPrivatePurchase) ...[
+            const SizedBox(height: 6),
+            Text(
+              l.text(
+                'تفاصيل الشراء خاصة بالحساب الرئيسي',
+                'Purchase details are private to the primary account',
+              ),
+              style: AppTheme.caption.copyWith(color: AppTheme.textSecondary),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
 
   Widget _invoicesTable(List<Map<String, dynamic>> invoices) {
     final l = context.loc;
@@ -8627,54 +8850,30 @@ class _StoreManagementScreenState extends State<StoreManagementScreen>
         if (_permissions.canManageStoreDebts) ...[
           Align(
             alignment: AlignmentDirectional.centerStart,
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                OutlinedButton.icon(
-                  onPressed: _exportWorkspaceExcel,
-                  icon: const Icon(Icons.download_rounded),
-                  label: Text(
-                    context.loc.text('تصدير البيانات', 'Export data'),
-                  ),
-                ),
-                OutlinedButton.icon(
-                  onPressed: _importPartiesFile,
-                  icon: const Icon(Icons.upload_file_rounded),
-                  label: Text(
-                    context.loc.text('استيراد حسابات', 'Import accounts'),
-                  ),
-                ),
-                TextButton.icon(
-                  onPressed: _downloadAccountsTemplate,
-                  icon: const Icon(Icons.description_outlined),
-                  label: Text(
-                    context.loc.text('نموذج الحسابات', 'Accounts template'),
-                  ),
-                ),
-              ],
-            ),
+            child: _storeDataActionsMenu(forAccounts: true),
           ),
           const SizedBox(height: 8),
         ],
-        _searchField(
-          controller: _partySearchController,
-          focusNode: _partySearchFocusNode,
-          label: context.loc.text(
-            'بحث في الزبائن والتجار',
-            'Search customers and suppliers',
+        if (_showFilters) ...[
+          _searchField(
+            controller: _partySearchController,
+            focusNode: _partySearchFocusNode,
+            label: context.loc.text(
+              'بحث في الزبائن والتجار',
+              'Search customers and suppliers',
+            ),
+            hint: context.loc.text(
+              'الاسم أو الهاتف أو نوع الحساب',
+              'Name, phone, or account type',
+            ),
+            onChanged: (value) => setState(() => _partySearchQuery = value),
+            onClear: () {
+              _partySearchController.clear();
+              setState(() => _partySearchQuery = '');
+            },
           ),
-          hint: context.loc.text(
-            'الاسم أو الهاتف أو نوع الحساب',
-            'Name, phone, or account type',
-          ),
-          onChanged: (value) => setState(() => _partySearchQuery = value),
-          onClear: () {
-            _partySearchController.clear();
-            setState(() => _partySearchQuery = '');
-          },
-        ),
-        const SizedBox(height: 10),
+          const SizedBox(height: 10),
+        ],
         Expanded(
           child: _parties.isEmpty
               ? _empty(

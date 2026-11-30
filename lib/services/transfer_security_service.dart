@@ -7,6 +7,7 @@ import '../utils/app_theme.dart';
 import 'api_service.dart';
 import 'auth_service.dart';
 import 'local_security_service.dart';
+import 'error_message_service.dart';
 import '../widgets/responsive_scaffold_container.dart';
 import '../widgets/shwakel_card.dart';
 
@@ -435,7 +436,7 @@ class _TransferSecurityOtpScreenState
       if (!mounted) return;
       setState(() {
         _sending = false;
-        _errorText = error.toString();
+        _errorText = ErrorMessageService.sanitize(error);
       });
     }
   }

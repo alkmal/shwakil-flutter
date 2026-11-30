@@ -88,8 +88,14 @@ class _MaintenanceManagementScreenState
   @override
   void initState() {
     super.initState();
+    _tabs.addListener(_handleTabChanged);
     ConnectivityService.instance.isOnline.addListener(_handleConnectivity);
     unawaited(_bootstrap());
+  }
+
+  void _handleTabChanged() {
+    if (!mounted || _tabs.indexIsChanging) return;
+    setState(() {});
   }
 
   void _handleConnectivity() {
@@ -126,6 +132,7 @@ class _MaintenanceManagementScreenState
   @override
   void dispose() {
     _syncRetryTimer?.cancel();
+    _tabs.removeListener(_handleTabChanged);
     ConnectivityService.instance.isOnline.removeListener(_handleConnectivity);
     _tabs.dispose();
     _search.dispose();
@@ -362,7 +369,7 @@ class _MaintenanceManagementScreenState
       label: Text(context.loc.text('استلام جهاز', 'Receive device')),
     ),
     body: ResponsiveScaffoldContainer(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.all(MediaQuery.sizeOf(context).width < 600 ? 10 : 18),
       child: Column(
         children: [
           if (_showFilters) ...[_header(), const SizedBox(height: 12)],
@@ -379,8 +386,10 @@ class _MaintenanceManagementScreenState
             ],
           ),
           const SizedBox(height: 8),
-          _statusShortcuts(),
-          const SizedBox(height: 12),
+          if (_showFilters && _tabs.index == 1) ...[
+            _statusShortcuts(),
+            const SizedBox(height: 10),
+          ],
           Expanded(
             child: _loading
                 ? const Center(child: CircularProgressIndicator())
@@ -723,6 +732,12 @@ class _MaintenanceManagementScreenState
 
   Widget _dashboard() => ListView(
     children: [
+      _periodReport(
+        context.loc.text('ملخص اليوم', "Today's summary"),
+        _map(_summary['today']),
+        Icons.today_rounded,
+      ),
+      const SizedBox(height: 8),
       Text(
         context.loc.text('آخر الصيانات', 'Latest maintenance'),
         style: Theme.of(context).textTheme.titleLarge,
@@ -746,7 +761,14 @@ class _MaintenanceManagementScreenState
             ],
           ),
         ),
-      ..._orders.take(8).map(_orderCard),
+      LayoutBuilder(
+        builder: (context, constraints) {
+          final latestOrders = _orders.take(8).toList();
+          return constraints.maxWidth >= 900
+              ? _ordersTable(latestOrders)
+              : Column(children: latestOrders.map(_orderCard).toList());
+        },
+      ),
       const SizedBox(height: 80),
     ],
   );
@@ -785,7 +807,11 @@ class _MaintenanceManagementScreenState
           ),
         )
       else
-        ..._orders.map(_orderCard),
+        LayoutBuilder(
+          builder: (context, constraints) => constraints.maxWidth >= 900
+              ? _ordersTable(_orders)
+              : Column(children: _orders.map(_orderCard).toList()),
+        ),
       if (_hasMore)
         Padding(
           padding: const EdgeInsets.fromLTRB(0, 4, 0, 90),
@@ -954,58 +980,161 @@ class _MaintenanceManagementScreenState
     ],
   );
 
-  Widget _orderCard(Map<String, dynamic> order) => Padding(
-    padding: const EdgeInsets.only(bottom: 10),
-    child: ShwakelCard(
-      onTap: () => _details(order),
-      padding: const EdgeInsets.all(15),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  '${order['orderNumber']} • ${order['deviceType']}',
-                  style: Theme.of(context).textTheme.titleMedium,
+  Widget _orderCard(Map<String, dynamic> order) {
+    final deviceDetails = [
+      order['brand']?.toString(),
+      order['model']?.toString(),
+    ].where((part) => part != null && part.trim().isNotEmpty).join(' ');
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: ShwakelCard(
+        onTap: () => _details(order),
+        padding: const EdgeInsets.all(15),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    order['orderNumber']?.toString() ?? '—',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
                 ),
+                _statusChip(order['status']?.toString() ?? ''),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              order['deviceType']?.toString() ?? '—',
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: AppTheme.primary,
+                fontWeight: FontWeight.w700,
               ),
-              _statusChip(order['status']?.toString() ?? ''),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            order['customerName']?.toString() ?? '',
-            style: Theme.of(
-              context,
-            ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 3),
-          Row(
-            children: [
-              const Icon(Icons.phone_rounded, size: 16),
-              const SizedBox(width: 5),
-              Text(order['customerPhone']?.toString() ?? ''),
-            ],
-          ),
-          Text(
-            '${order['brand'] ?? ''} ${order['model'] ?? ''}  •  ${context.loc.text('المكان', 'Location')}: ${order['location']?.toString().isEmpty == false ? order['location'] : '-'}',
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  '${context.loc.text('الفني', 'Technician')}: ${_map(order['assignedTo'])['name'] ?? '-'}',
+            ),
+            const SizedBox(height: 10),
+            Text(
+              order['customerName']?.toString() ?? '—',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(
+                context,
+              ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              order['customerPhone']?.toString() ?? '—',
+              textDirection: TextDirection.ltr,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 14,
+              runSpacing: 5,
+              children: [
+                Text(
+                  '${context.loc.text('الجهاز', 'Device')}: ${deviceDetails.isEmpty ? '—' : deviceDetails}',
+                  style: Theme.of(context).textTheme.bodySmall,
                 ),
-              ),
-              Text(
-                _money(order['total']),
-                style: const TextStyle(fontWeight: FontWeight.bold),
-              ),
-            ],
+                Text(
+                  '${context.loc.text('المكان', 'Location')}: ${order['location']?.toString().trim().isNotEmpty == true ? order['location'] : '—'}',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                Text(
+                  '${context.loc.text('الفني', 'Technician')}: ${_map(order['assignedTo'])['name'] ?? '—'}',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ),
+            const Divider(height: 22),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    context.loc.text('قيمة الفاتورة', 'Invoice total'),
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
+                Text(
+                  _money(order['total']),
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: AppTheme.primaryDark,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _ordersTable(List<Map<String, dynamic>> orders) => ShwakelCard(
+    padding: const EdgeInsets.all(8),
+    child: SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: DataTable(
+        headingRowColor: WidgetStatePropertyAll(
+          AppTheme.primary.withValues(alpha: 0.08),
+        ),
+        columns: [
+          DataColumn(label: Text(context.loc.text('رقم الطلب', 'Order'))),
+          DataColumn(
+            label: Text(context.loc.text('تاريخ الاستلام', 'Received')),
           ),
+          DataColumn(label: Text(context.loc.text('العميل', 'Customer'))),
+          DataColumn(label: Text(context.loc.text('الجهاز', 'Device'))),
+          DataColumn(label: Text(context.loc.text('الفني', 'Technician'))),
+          DataColumn(label: Text(context.loc.text('الحالة', 'Status'))),
+          DataColumn(label: Text(context.loc.text('الإجمالي', 'Total'))),
         ],
+        rows: orders.map((order) {
+          final received = DateTime.tryParse(
+            order['createdAt']?.toString() ?? '',
+          )?.toLocal();
+          final dateLabel = received == null
+              ? '—'
+              : '${received.day.toString().padLeft(2, '0')}/${received.month.toString().padLeft(2, '0')}/${received.year}';
+          final device = [
+            order['brand']?.toString(),
+            order['model']?.toString(),
+          ].where((part) => part != null && part.trim().isNotEmpty).join(' ');
+          return DataRow(
+            onSelectChanged: (_) => _details(order),
+            cells: [
+              DataCell(Text(order['orderNumber']?.toString() ?? '—')),
+              DataCell(Text(dateLabel)),
+              DataCell(
+                Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(order['customerName']?.toString() ?? '—'),
+                    Text(
+                      order['customerPhone']?.toString() ?? '',
+                      style: AppTheme.caption,
+                    ),
+                  ],
+                ),
+              ),
+              DataCell(
+                Text(
+                  [order['deviceType']?.toString(), device]
+                      .where((part) => part != null && part.trim().isNotEmpty)
+                      .join(' • '),
+                ),
+              ),
+              DataCell(
+                Text(_map(order['assignedTo'])['name']?.toString() ?? '—'),
+              ),
+              DataCell(_statusChip(order['status']?.toString() ?? '')),
+              DataCell(Text(_money(order['total']))),
+            ],
+          );
+        }).toList(),
       ),
     ),
   );

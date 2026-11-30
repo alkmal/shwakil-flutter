@@ -35,6 +35,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   static const int _perPage = 20;
   StreamSubscription<Map<String, dynamic>>? _notificationSubscription;
   int _loadRequestId = 0;
+  bool _loadInProgress = false;
+  bool _reloadRequested = false;
+  bool _pendingReloadSilentOnly = true;
 
   String _t(String key, {Map<String, String>? params}) =>
       context.loc.tr(key, params: params);
@@ -54,10 +57,16 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   Future<void> _loadNotifications({bool silent = false}) async {
-    final requestId = ++_loadRequestId;
     if (!mounted) {
       return;
     }
+    if (_loadInProgress) {
+      _reloadRequested = true;
+      _pendingReloadSilentOnly = _pendingReloadSilentOnly && silent;
+      return;
+    }
+    _loadInProgress = true;
+    final requestId = ++_loadRequestId;
     setState(() {
       if (silent) {
         _isRefreshing = true;
@@ -138,6 +147,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         _loadErrorMessage = sanitizedMessage;
         _loadErrorDetails = details;
       });
+    } finally {
+      _loadInProgress = false;
+      if (mounted && _reloadRequested) {
+        final reloadSilently = _pendingReloadSilentOnly;
+        _reloadRequested = false;
+        _pendingReloadSilentOnly = true;
+        unawaited(_loadNotifications(silent: reloadSilently));
+      }
     }
   }
 
@@ -165,7 +182,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     try {
       await _apiService.markAllNotificationsAsRead();
       RealtimeNotificationService.notifyNotificationsUpdated();
-      await _loadNotifications();
     } catch (error) {
       if (!mounted) return;
       await AppAlertService.showError(
@@ -182,7 +198,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       try {
         await _apiService.markNotificationAsRead(id);
         RealtimeNotificationService.notifyNotificationsUpdated();
-        await _loadNotifications(silent: true);
       } catch (_) {
         // Keep details view available even if the read-state sync fails.
       }

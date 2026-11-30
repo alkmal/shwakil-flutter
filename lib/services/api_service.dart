@@ -42,6 +42,7 @@ class ApiService {
   final http.Client _client;
   static const Duration _publicRequestTimeout = Duration(seconds: 8);
   static const Duration _authenticatedRequestTimeout = Duration(seconds: 12);
+  static const Duration _notificationsRequestTimeout = Duration(seconds: 30);
   static const Duration _storeManagementRequestTimeout = Duration(seconds: 6);
   static const Duration _authSettingsCacheLifetime = Duration(minutes: 5);
   static const Duration _notificationSummaryCacheLifetime = Duration(
@@ -2125,10 +2126,10 @@ class ApiService {
   Future<OtpRequestResult> requestTransferSecurityOtp({
     String purpose = 'transfer_security',
   }) async {
-    final response = await _client.post(
-      AppConfig.apiUri('auth/transfer-security/request-otp'),
-      body: {'purpose': purpose},
-      headers: await _headers(),
+    final response = await _authenticatedPostWithFallback(
+      'auth/transfer-security/request-otp',
+      body: jsonEncode({'purpose': purpose}),
+      timeout: const Duration(seconds: 30),
     );
     final body = _decodeObject(response);
     return OtpRequestResult(
@@ -4546,6 +4547,7 @@ class ApiService {
         'perPage': perPage.toString(),
         'sync': 'false',
       },
+      timeout: _notificationsRequestTimeout,
     );
     return _decodeObject(response);
   }
@@ -4784,6 +4786,7 @@ class ApiService {
     required String pin,
     String? currentPin,
     String? otpCode,
+    String? localAuthMethod,
   }) async {
     return _decodeObject(
       await _authenticatedPostWithFallback(
@@ -4793,6 +4796,10 @@ class ApiService {
           if ((currentPin ?? '').trim().isNotEmpty)
             'currentPin': currentPin!.trim(),
           if ((otpCode ?? '').trim().isNotEmpty) 'otpCode': otpCode!.trim(),
+          if ((otpCode ?? '').trim().isEmpty &&
+              (currentPin ?? '').trim().isEmpty &&
+              (localAuthMethod ?? '').trim().isNotEmpty)
+            'localAuthMethod': localAuthMethod!.trim(),
         }),
       ),
     );
@@ -4801,11 +4808,16 @@ class ApiService {
   Future<Map<String, dynamic>> removeSecurityPin({
     String? currentPin,
     String? otpCode,
+    String? localAuthMethod,
   }) async {
     final body = jsonEncode({
       if ((currentPin ?? '').trim().isNotEmpty)
         'currentPin': currentPin!.trim(),
       if ((otpCode ?? '').trim().isNotEmpty) 'otpCode': otpCode!.trim(),
+      if ((otpCode ?? '').trim().isEmpty &&
+          (currentPin ?? '').trim().isEmpty &&
+          (localAuthMethod ?? '').trim().isNotEmpty)
+        'localAuthMethod': localAuthMethod!.trim(),
     });
     return _decodeObject(
       await _authenticatedDeleteWithFallback('auth/security-pin', body: body),
@@ -4918,6 +4930,7 @@ class ApiService {
   Future<http.Response> _authenticatedGetWithFallback(
     String path, {
     Map<String, dynamic>? query,
+    Duration timeout = _authenticatedRequestTimeout,
   }) async {
     Object? lastError;
     http.Response? lastAuthFailure;
@@ -4926,7 +4939,7 @@ class ApiService {
       try {
         final response = await _client
             .get(uri, headers: headers)
-            .timeout(_authenticatedRequestTimeout);
+            .timeout(timeout);
         if ((response.statusCode == 401 || response.statusCode == 403) &&
             AppConfig.apiBaseUrls.length > 1) {
           lastAuthFailure = response;
@@ -4949,6 +4962,7 @@ class ApiService {
   Future<http.Response> _authenticatedPostWithFallback(
     String path, {
     Object? body,
+    Duration timeout = _authenticatedRequestTimeout,
   }) async {
     Object? lastError;
     http.Response? lastAuthFailure;
@@ -4957,7 +4971,7 @@ class ApiService {
       try {
         final response = await _client
             .post(uri, headers: headers, body: body)
-            .timeout(_authenticatedRequestTimeout);
+            .timeout(timeout);
         if ((response.statusCode == 401 || response.statusCode == 403) &&
             AppConfig.apiBaseUrls.length > 1) {
           lastAuthFailure = response;
@@ -5147,8 +5161,9 @@ class ApiService {
   Future<http.Response> _getNotificationWithFallback(
     String path, {
     Map<String, dynamic>? query,
+    Duration timeout = _authenticatedRequestTimeout,
   }) {
-    return _authenticatedGetWithFallback(path, query: query);
+    return _authenticatedGetWithFallback(path, query: query, timeout: timeout);
   }
 
   Future<Map<String, dynamic>> resellCard({

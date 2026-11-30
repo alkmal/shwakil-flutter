@@ -3623,11 +3623,11 @@ class _AdminSystemSettingsScreenState extends State<AdminSystemSettingsScreen> {
                 ),
                 _buildFeeField('رسوم السحب', _withdrawFeeController),
                 _buildFeeField(
-                  'رسوم إصدار بطاقة الرصيد (على مُصدر البطاقة)',
+                  'الرسم الأساسي لإصدار بطاقة رصيد خاصة',
                   _standardCardIssueCostController,
                 ),
                 _buildFeeField(
-                  'رسوم إصدار بطاقة التوصيل (على مُصدر البطاقة)',
+                  'الرسم الأساسي لإصدار بطاقة توصيل خاصة',
                   _deliveryCardIssueCostController,
                 ),
                 _buildFeeField(
