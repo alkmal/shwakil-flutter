@@ -1,6 +1,8 @@
 import java.io.FileInputStream
 import java.util.Properties
 import org.gradle.api.GradleException
+import com.android.build.api.dsl.ApplicationExtension
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     id("com.android.application")
@@ -46,7 +48,7 @@ if (isReleaseBuildRequested && !keystorePropertiesFile.exists()) {
     )
 }
 
-android {
+extensions.configure<ApplicationExtension>("android") {
     namespace = "com.alkmal.shwakil"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
@@ -55,10 +57,6 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
         isCoreLibraryDesugaringEnabled = true
-    }
-
-    kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_17.toString()
     }
 
     defaultConfig {
@@ -95,6 +93,12 @@ android {
                 "proguard-rules.pro",
             )
         }
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_17)
     }
 }
 
