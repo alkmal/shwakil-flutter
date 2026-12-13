@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter/foundation.dart';
 
 import '../services/index.dart';
@@ -306,7 +307,7 @@ class _AppSidebarState extends State<AppSidebar> {
           Expanded(
             child: ListView(
               key: const PageStorageKey<String>('app-sidebar-menu'),
-              cacheExtent: 1200,
+              scrollCacheExtent: const ScrollCacheExtent.pixels(1200),
               padding: const EdgeInsets.fromLTRB(12, 14, 12, 16),
               children: [
                 _buildMenuSection(

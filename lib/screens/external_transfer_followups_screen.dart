@@ -1066,8 +1066,8 @@ class _ExternalTransferFollowupsScreenState
                 headingRowHeight: 48,
                 dataRowMinHeight: 68,
                 dataRowMaxHeight: 112,
-                columnSpacing: 22,
-                horizontalMargin: 18,
+                columnSpacing: 14,
+                horizontalMargin: 12,
                 columns: const [
                   DataColumn(label: Text('المستفيد / الإشعار')),
                   DataColumn(label: Text('القيمة')),
@@ -1148,7 +1148,7 @@ class _ExternalTransferFollowupsScreenState
       cells: [
         DataCell(
           SizedBox(
-            width: 210,
+            width: 180,
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1173,7 +1173,7 @@ class _ExternalTransferFollowupsScreenState
         ),
         DataCell(
           SizedBox(
-            width: 190,
+            width: 160,
             child: Text(
               destinationInfo,
               maxLines: 2,
@@ -1184,7 +1184,7 @@ class _ExternalTransferFollowupsScreenState
         DataCell(_statusControl(row, status)),
         DataCell(
           SizedBox(
-            width: 155,
+            width: 130,
             child: Text(
               ownership.isEmpty ? '—' : ownership,
               maxLines: 2,
@@ -1195,7 +1195,7 @@ class _ExternalTransferFollowupsScreenState
         ),
         DataCell(
           SizedBox(
-            width: 132,
+            width: 116,
             child: Text(
               createdAt == null ? '—' : _displayDateTime(createdAt),
               maxLines: 1,
@@ -1204,7 +1204,7 @@ class _ExternalTransferFollowupsScreenState
         ),
         DataCell(
           SizedBox(
-            width: 120,
+            width: 96,
             child: Row(mainAxisSize: MainAxisSize.min, children: actions),
           ),
         ),

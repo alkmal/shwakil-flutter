@@ -1859,7 +1859,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
     var results = <Map<String, dynamic>>[];
     var isSearching = false;
     try {
-      return showDialog<Map<String, dynamic>>(
+      return await showDialog<Map<String, dynamic>>(
         context: context,
         builder: (dialogContext) => StatefulBuilder(
           builder: (dialogContext, setDialogState) {

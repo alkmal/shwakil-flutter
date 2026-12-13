@@ -909,6 +909,7 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
       context,
       allowOtpFallback: true,
       allowNoPhoneAccount: true,
+      allowBiometrics: false,
       otpPurpose: 'pin_security',
     );
     if (!mounted || !confirmation.isVerified) {
@@ -926,7 +927,6 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
         pin: pin,
         currentPin: confirmation.securityPin,
         otpCode: confirmation.otpCode,
-        localAuthMethod: confirmation.method,
       );
       final user = payload['user'];
       if (user is Map) {
@@ -966,6 +966,7 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
     final confirmation = await TransferSecurityService.confirmTransfer(
       context,
       allowOtpFallback: true,
+      allowBiometrics: false,
       otpPurpose: 'pin_security',
     );
     if (!mounted || !confirmation.isVerified) {
@@ -1003,7 +1004,6 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
       final payload = await _apiService.removeSecurityPin(
         currentPin: confirmation.securityPin,
         otpCode: confirmation.otpCode,
-        localAuthMethod: confirmation.method,
       );
       final user = payload['user'];
       if (user is Map) {

@@ -858,14 +858,16 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(title, style: AppTheme.h2.copyWith(fontSize: 20)),
-                  const SizedBox(height: 4),
-                  Text(
-                    subtitle,
-                    style: AppTheme.bodyAction.copyWith(
-                      color: AppTheme.textSecondary,
-                      height: 1.5,
+                  if (subtitle.trim().isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      subtitle,
+                      style: AppTheme.bodyAction.copyWith(
+                        color: AppTheme.textSecondary,
+                        height: 1.5,
+                      ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),
@@ -980,8 +982,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         children: [
           _buildSectionHeader(
             title: l.text('مركز الإدارة', 'Admin center'),
-            subtitle:
-                'إحصائيات وتقارير يومية وأسبوعية وشهرية مع قراءة مباشرة للعمليات المهمة.',
+            subtitle: '',
             actionLabel: '${counts['pendingAll'] ?? 0} إجراء بانتظار المتابعة',
           ),
           const SizedBox(height: 16),
@@ -1732,7 +1733,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           children: [
             _buildSectionHeader(
               title: context.loc.tr('screens_admin_dashboard_screen.050'),
-              subtitle: context.loc.tr('screens_admin_dashboard_screen.051'),
+              subtitle: '',
               actionLabel: context.loc.tr(
                 'screens_admin_dashboard_screen.052',
                 params: {'count': '${adminCards.length}'},
@@ -1774,14 +1775,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                           ),
                         ),
                       ],
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      context.loc.tr('screens_admin_dashboard_screen.094'),
-                      style: AppTheme.bodyAction.copyWith(
-                        color: AppTheme.textSecondary,
-                        height: 1.45,
-                      ),
                     ),
                     const SizedBox(height: 14),
                     Wrap(
@@ -1844,7 +1837,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           children: [
             _buildSectionHeader(
               title: context.loc.tr('screens_admin_dashboard_screen.034'),
-              subtitle: context.loc.tr('screens_admin_dashboard_screen.035'),
+              subtitle: '',
               actionLabel: context.loc.tr(
                 'screens_admin_dashboard_screen.036',
                 params: {
@@ -1887,17 +1880,15 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                               ),
                               style: AppTheme.h3,
                             ),
-                            const SizedBox(height: 4),
-                            Text(
-                              topDebtors.isEmpty
-                                  ? context.loc.tr(
-                                      'screens_admin_dashboard_screen.044',
-                                    )
-                                  : context.loc.tr(
-                                      'screens_admin_dashboard_screen.045',
-                                    ),
-                              style: AppTheme.caption,
-                            ),
+                            if (topDebtors.isEmpty) ...[
+                              const SizedBox(height: 4),
+                              Text(
+                                context.loc.tr(
+                                  'screens_admin_dashboard_screen.044',
+                                ),
+                                style: AppTheme.caption,
+                              ),
+                            ],
                           ],
                         ),
                       ),
@@ -2015,16 +2006,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: AppTheme.h3.copyWith(color: item.color, height: 1.3),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            item.subtitle,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: AppTheme.bodyAction.copyWith(
-              color: AppTheme.textSecondary,
-              height: 1.5,
-            ),
           ),
           const SizedBox(height: 16),
           Container(

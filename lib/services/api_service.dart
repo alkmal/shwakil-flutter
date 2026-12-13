@@ -4786,7 +4786,6 @@ class ApiService {
     required String pin,
     String? currentPin,
     String? otpCode,
-    String? localAuthMethod,
   }) async {
     return _decodeObject(
       await _authenticatedPostWithFallback(
@@ -4796,10 +4795,6 @@ class ApiService {
           if ((currentPin ?? '').trim().isNotEmpty)
             'currentPin': currentPin!.trim(),
           if ((otpCode ?? '').trim().isNotEmpty) 'otpCode': otpCode!.trim(),
-          if ((otpCode ?? '').trim().isEmpty &&
-              (currentPin ?? '').trim().isEmpty &&
-              (localAuthMethod ?? '').trim().isNotEmpty)
-            'localAuthMethod': localAuthMethod!.trim(),
         }),
       ),
     );
@@ -4808,16 +4803,11 @@ class ApiService {
   Future<Map<String, dynamic>> removeSecurityPin({
     String? currentPin,
     String? otpCode,
-    String? localAuthMethod,
   }) async {
     final body = jsonEncode({
       if ((currentPin ?? '').trim().isNotEmpty)
         'currentPin': currentPin!.trim(),
       if ((otpCode ?? '').trim().isNotEmpty) 'otpCode': otpCode!.trim(),
-      if ((otpCode ?? '').trim().isEmpty &&
-          (currentPin ?? '').trim().isEmpty &&
-          (localAuthMethod ?? '').trim().isNotEmpty)
-        'localAuthMethod': localAuthMethod!.trim(),
     });
     return _decodeObject(
       await _authenticatedDeleteWithFallback('auth/security-pin', body: body),

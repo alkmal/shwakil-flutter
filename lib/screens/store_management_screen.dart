@@ -9191,9 +9191,28 @@ class _StoreManagementScreenState extends State<StoreManagementScreen>
                   (sum, invoice) =>
                       sum + ((invoice['total'] as num?)?.toDouble() ?? 0),
                 );
-            return _reportTile(
-              '${warehouse['name'] ?? ''}',
-              '${l.text('قيمة المخزون', 'Inventory value')}: ${_money(value)} • ${l.text('المبيعات', 'Sales')}: ${_money(salesTotal)}',
+            return Card(
+              child: Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(16, 14, 16, 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      '${warehouse['name'] ?? ''}',
+                      style: AppTheme.bodyBold,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      '${l.text('قيمة المخزون', 'Inventory value')}: ${_money(value)} • ${l.text('المبيعات', 'Sales')}: ${_money(salesTotal)}',
+                      style: AppTheme.bodyText,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
             );
           }),
           const Divider(height: 28),

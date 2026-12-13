@@ -363,11 +363,31 @@ class _MaintenanceManagementScreenState
         ),
       ],
     ),
-    floatingActionButton: FloatingActionButton.extended(
-      onPressed: _newOrder,
-      icon: const Icon(Icons.add_rounded),
-      label: Text(context.loc.text('استلام جهاز', 'Receive device')),
-    ),
+    floatingActionButton: MediaQuery.sizeOf(context).width < 600
+        ? null
+        : FloatingActionButton.extended(
+            onPressed: _newOrder,
+            icon: const Icon(Icons.add_rounded),
+            label: Text(context.loc.text('استلام جهاز', 'Receive device')),
+          ),
+    bottomNavigationBar: MediaQuery.sizeOf(context).width < 600
+        ? SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              child: SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: _newOrder,
+                  icon: const Icon(Icons.add_rounded),
+                  label: Text(
+                    context.loc.text('استلام جهاز', 'Receive device'),
+                  ),
+                ),
+              ),
+            ),
+          )
+        : null,
     body: ResponsiveScaffoldContainer(
       padding: EdgeInsets.all(MediaQuery.sizeOf(context).width < 600 ? 10 : 18),
       child: Column(

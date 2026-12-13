@@ -45,6 +45,7 @@ class TransferSecurityService {
     bool requireOtpAfterLocalAuth = false,
     bool allowOtpFallback = false,
     bool allowNoPhoneAccount = false,
+    bool allowBiometrics = true,
     String otpPurpose = 'transfer_security',
   }) async {
     final hasPin = await LocalSecurityService.hasPin();
@@ -58,7 +59,8 @@ class TransferSecurityService {
         );
       }
     }
-    final biometricEnabled = await LocalSecurityService.isBiometricEnabled();
+    final biometricEnabled = allowBiometrics &&
+        await LocalSecurityService.isBiometricEnabled();
     final canUseBiometrics =
         biometricEnabled && await LocalSecurityService.canUseBiometrics();
 

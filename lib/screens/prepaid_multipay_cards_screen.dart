@@ -1044,7 +1044,7 @@ class _PrepaidMultipayCardsScreenState
   Future<double?> _showDirectPaymentAmountDialog(double balance) async {
     final amountC = TextEditingController();
     try {
-      return Navigator.of(context).push<double>(
+      return await Navigator.of(context).push<double>(
         MaterialPageRoute(
           builder: (dialogContext) {
             final l = context.loc;
