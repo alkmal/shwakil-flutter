@@ -330,7 +330,17 @@ class _MaintenanceManagementScreenState
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 6),
             child: Tooltip(
-              message: _syncError,
+              message: _syncError?.trim().isNotEmpty == true
+                  ? _syncError!.trim()
+                  : _offline
+                  ? context.loc.text(
+                      'الصيانة تعمل دون اتصال؛ ستتم المزامنة عند عودة الإنترنت.',
+                      'Maintenance is offline; changes will sync when internet returns.',
+                    )
+                  : context.loc.text(
+                      'توجد عمليات صيانة بانتظار المزامنة.',
+                      'Maintenance operations are waiting to sync.',
+                    ),
               child: Chip(
                 avatar: Icon(
                   _offline ? Icons.cloud_off_rounded : Icons.sync_rounded,
