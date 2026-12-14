@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:file_picker/file_picker.dart';
+import '../utils/picked_file_content.dart';
 import 'package:flutter/material.dart';
 import 'package:image/image.dart' as img;
 
@@ -121,13 +121,9 @@ class _AccountVerificationScreenState extends State<AccountVerificationScreen> {
 
   Future<void> _pickImage(bool identity) async {
     final l = context.loc;
-    final result = await FilePicker.platform.pickFiles(
-      type: FileType.image,
-      withData: true,
-    );
-    final file = result?.files.single;
-    final bytes = file?.bytes;
-    if (file == null || bytes == null || bytes.isEmpty) {
+    final picked = await pickSingleImageContent();
+    final bytes = picked?.bytes;
+    if (picked == null || bytes == null || bytes.isEmpty) {
       return;
     }
     if (!mounted) {
@@ -160,12 +156,12 @@ class _AccountVerificationScreenState extends State<AccountVerificationScreen> {
       if (identity) {
         _identityBase64 = prepared.dataUri;
         _identityFileLabel =
-            '${file.name} - ${_formatBytes(prepared.bytes.length)}';
+            '${picked.name} - ${_formatBytes(prepared.bytes.length)}';
         _identityPreviewBytes = prepared.bytes;
       } else {
         _selfieBase64 = prepared.dataUri;
         _selfieFileLabel =
-            '${file.name} - ${_formatBytes(prepared.bytes.length)}';
+            '${picked.name} - ${_formatBytes(prepared.bytes.length)}';
         _selfiePreviewBytes = prepared.bytes;
       }
     });

@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:file_picker/file_picker.dart';
+import '../utils/picked_file_content.dart';
 import 'package:file_saver/file_saver.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -5857,23 +5857,20 @@ class _StoreManagementScreenState extends State<StoreManagementScreen>
   Future<_SpreadsheetImportData?> _pickSpreadsheetRows({
     required int Function(List<String>) headerScore,
   }) async {
-    final picked = await FilePicker.platform.pickFiles(
-      type: FileType.custom,
+    final picked = await pickSingleDocumentContent(
       allowedExtensions: const ['csv', 'xlsx'],
-      withData: true,
     );
     if (!mounted) return null;
-    if (picked == null || picked.files.isEmpty) return null;
-    final file = picked.files.single;
-    final bytes = file.bytes;
-    if (bytes == null) {
+    if (picked == null) return null;
+    final bytes = picked.bytes;
+    if (bytes.isEmpty) {
       _showMessage(
         context.loc.text('تعذر قراءة الملف.', 'Could not read the file.'),
       );
       return null;
     }
     try {
-      if (file.extension?.toLowerCase() == 'xlsx') {
+      if (picked.extension?.toLowerCase() == 'xlsx') {
         final workbook = Excel.decodeBytes(bytes);
         final sheets = <String, _SpreadsheetSheetData>{};
         for (final entry in workbook.tables.entries) {

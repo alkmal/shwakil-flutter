@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:file_picker/file_picker.dart';
+import '../utils/picked_file_content.dart';
 import 'package:file_saver/file_saver.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -272,20 +272,17 @@ class _AdminSupportTicketsScreenState extends State<AdminSupportTicketsScreen> {
   Future<void> _upload() async {
     final selected = _selected;
     if (selected == null) return;
-    final picked = await FilePicker.platform.pickFiles(
-      type: FileType.custom,
+    final file = await pickSingleDocumentContent(
       allowedExtensions: const ['jpg', 'jpeg', 'png', 'webp', 'pdf', 'txt'],
-      withData: true,
     );
-    final file = picked?.files.single;
-    if (file?.bytes == null) return;
+    if (file == null) return;
     setState(() => _busy = true);
     _refreshChatRoute();
     try {
       await _api.uploadSupportTicketAttachment(
         ticketId: selected['id'].toString(),
-        fileName: file!.name,
-        bytes: file.bytes!,
+        fileName: file.name,
+        bytes: file.bytes,
         admin: true,
       );
       final body = await _api.getAdminSupportTicket(

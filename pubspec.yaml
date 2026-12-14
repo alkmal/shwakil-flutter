@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.36+52
+version: 1.0.37+53
 
 environment:
   sdk: ^3.10.7
@@ -39,7 +39,7 @@ dependencies:
   # Barcode & QR
   barcode: ^2.2.1
   barcode_widget: ^2.0.4
-  file_picker: ^10.3.2
+  file_picker: ^13.6.3
   file_saver: ^0.3.1
   excel_community: ^1.0.5
   http: ^1.4.0
@@ -48,10 +48,11 @@ dependencies:
   qr_flutter: ^4.1.0
   shared_preferences: ^2.5.3
   flutter_secure_storage: ^10.3.4
+  flutter_secure_storage_windows: ^4.2.2
   cryptography: ^2.7.0
   flutter_local_notifications: ^18.0.1
   local_auth: ^2.3.0
-  package_info_plus: ^8.0.2
+  package_info_plus: ^10.2.2
   # PDF & Printing
   pdf: ^3.11.0
   printing: ^5.12.0

@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:file_picker/file_picker.dart';
+import '../utils/picked_file_content.dart';
 import 'package:file_saver/file_saver.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -273,7 +273,11 @@ class _TopupRequestsScreenState extends State<TopupRequestsScreen> {
         children: [
           Row(
             children: [
-              const Icon(Icons.account_balance_wallet_rounded, color: AppTheme.primary, size: 22),
+              const Icon(
+                Icons.account_balance_wallet_rounded,
+                color: AppTheme.primary,
+                size: 22,
+              ),
               const SizedBox(width: 10),
               Text(
                 context.loc.text('الملخص', 'Summary'),
@@ -1204,15 +1208,12 @@ class _TopupReviewScreenState extends State<_TopupReviewScreen> {
   }
 
   Future<void> _pickImage() async {
-    final result = await FilePicker.platform.pickFiles(
-      type: FileType.image,
-      withData: true,
-    );
-    final bytes = result?.files.single.bytes;
-    if (bytes == null) {
+    final picked = await pickSingleImageContent();
+    final bytes = picked?.bytes;
+    if (picked == null || bytes == null || bytes.isEmpty) {
       return;
     }
-    final extension = (result?.files.single.extension ?? 'png').toLowerCase();
+    final extension = (picked.extension ?? 'png').toLowerCase();
     final mimeType = extension == 'jpg' || extension == 'jpeg'
         ? 'image/jpeg'
         : 'image/png';

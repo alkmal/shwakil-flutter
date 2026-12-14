@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:file_picker/file_picker.dart';
+import '../utils/picked_file_content.dart';
 import 'package:flutter/material.dart';
 
 import '../services/index.dart';
@@ -1764,11 +1764,7 @@ class _AdminCustomerScreenState extends State<AdminCustomerScreen> {
   }
 
   Future<void> _pickAdminPrintLogo() async {
-    final result = await FilePicker.platform.pickFiles(
-      type: FileType.image,
-      withData: true,
-    );
-    final file = result?.files.single;
+    final file = await pickSingleImageContent();
     final bytes = file?.bytes;
     if (file == null || bytes == null || bytes.isEmpty) {
       return;

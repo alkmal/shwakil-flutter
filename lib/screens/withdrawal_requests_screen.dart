@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:file_picker/file_picker.dart';
+import '../utils/picked_file_content.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -259,7 +259,11 @@ class _WithdrawalRequestsScreenState extends State<WithdrawalRequestsScreen> {
         children: [
           Row(
             children: [
-              const Icon(Icons.outbox_rounded, color: AppTheme.primary, size: 22),
+              const Icon(
+                Icons.outbox_rounded,
+                color: AppTheme.primary,
+                size: 22,
+              ),
               const SizedBox(width: 10),
               Text(
                 context.loc.text('الملخص', 'Summary'),
@@ -277,7 +281,10 @@ class _WithdrawalRequestsScreenState extends State<WithdrawalRequestsScreen> {
                 ),
                 child: Text(
                   '$_totalRequests',
-                  style: AppTheme.bodyBold.copyWith(color: AppTheme.primary, fontSize: 13),
+                  style: AppTheme.bodyBold.copyWith(
+                    color: AppTheme.primary,
+                    fontSize: 13,
+                  ),
                 ),
               ),
             ],
@@ -779,15 +786,12 @@ class _WithdrawalReviewScreenState extends State<_WithdrawalReviewScreen> {
   }
 
   Future<void> _pickImage() async {
-    final result = await FilePicker.platform.pickFiles(
-      type: FileType.image,
-      withData: true,
-    );
-    final bytes = result?.files.single.bytes;
-    if (bytes == null) {
+    final picked = await pickSingleImageContent();
+    final bytes = picked?.bytes;
+    if (picked == null || bytes == null || bytes.isEmpty) {
       return;
     }
-    final extension = (result?.files.single.extension ?? 'png').toLowerCase();
+    final extension = (picked.extension ?? 'png').toLowerCase();
     final mimeType = extension == 'jpg' || extension == 'jpeg'
         ? 'image/jpeg'
         : 'image/png';
