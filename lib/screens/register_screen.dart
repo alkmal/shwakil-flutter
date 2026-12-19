@@ -370,18 +370,23 @@ class _RegisterScreenState extends State<RegisterScreen> {
               _buildReferralAppliedCard(),
             ],
             const SizedBox(height: 10),
-            CheckboxListTile(
-              value: _termsAccepted,
-              onChanged: (value) {
-                setState(() => _termsAccepted = value ?? false);
-              },
-              title: Text(
-                l.tr('screens_register_screen.042'),
-                style: AppTheme.caption.copyWith(fontWeight: FontWeight.bold),
+            Material(
+              type: MaterialType.transparency,
+              child: CheckboxListTile(
+                value: _termsAccepted,
+                onChanged: (value) {
+                  setState(() => _termsAccepted = value ?? false);
+                },
+                title: Text(
+                  l.tr('screens_register_screen.042'),
+                  style: AppTheme.caption.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                contentPadding: EdgeInsets.zero,
+                activeColor: AppTheme.primary,
+                controlAffinity: ListTileControlAffinity.leading,
               ),
-              contentPadding: EdgeInsets.zero,
-              activeColor: AppTheme.primary,
-              controlAffinity: ListTileControlAffinity.leading,
             ),
             const SizedBox(height: 16),
             ShwakelButton(

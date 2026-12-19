@@ -2507,32 +2507,43 @@ class _AdminCustomerScreenState extends State<AdminCustomerScreen> {
     ),
   );
 
-  Widget _permItem(String l, String k, Map<String, dynamic> p) =>
-      SwitchListTile(
-        title: Text(
-          l,
-          style: AppTheme.bodyText,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-        ),
-        subtitle: () {
-          final desc = PermissionCatalog.description(context, k).trim();
-          if (desc.isEmpty) return null;
-          return Text(
-            desc,
-            style: AppTheme.bodyText.copyWith(fontSize: 12),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          );
-        }(),
-        value: p[k] == true,
-        onChanged: (v) async {
-          p[k] = v;
-          await _savePermissions(p);
-        },
-        activeThumbColor: AppTheme.primary,
-        contentPadding: EdgeInsets.zero,
-      );
+  Widget _permItem(String l, String k, Map<String, dynamic> p) {
+    final description = PermissionCatalog.description(context, k).trim();
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Row(
+        children: [
+          Switch.adaptive(
+            value: p[k] == true,
+            activeThumbColor: AppTheme.primary,
+            onChanged: (value) async {
+              p[k] = value;
+              await _savePermissions(p);
+            },
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l, style: AppTheme.bodyBold),
+                if (description.isNotEmpty) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    description,
+                    style: AppTheme.bodyAction.copyWith(
+                      fontSize: 13,
+                      color: AppTheme.textSecondary,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   Future<void> _savePermissions(Map<String, dynamic> p) async {
     if (_busy) return;

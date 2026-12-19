@@ -272,23 +272,50 @@ class _AdminPermissionsScreenState extends State<AdminPermissionsScreen> {
           _templates[roleKey] as Map? ?? const {},
         ))[permissionKey] ==
         true;
-    return SwitchListTile(
-      value: current,
-      contentPadding: EdgeInsets.zero,
-      title: Text(PermissionCatalog.label(context, permissionKey)),
-      subtitle: Text(
-        PermissionCatalog.description(context, permissionKey),
-        style: AppTheme.caption,
+    void updatePermission(bool value) {
+      setState(() {
+        final next = Map<String, dynamic>.from(
+          _templates[roleKey] as Map? ?? const {},
+        );
+        next[permissionKey] = value;
+        _templates = Map<String, dynamic>.from(_templates)..[roleKey] = next;
+      });
+    }
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          Switch.adaptive(value: current, onChanged: updatePermission),
+          const SizedBox(width: 10),
+          Expanded(
+            child: InkWell(
+              onTap: () => updatePermission(!current),
+              borderRadius: BorderRadius.circular(8),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      PermissionCatalog.label(context, permissionKey),
+                      style: AppTheme.bodyBold,
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      PermissionCatalog.description(context, permissionKey),
+                      style: AppTheme.bodyAction.copyWith(
+                        fontSize: 13,
+                        color: AppTheme.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
-      onChanged: (value) {
-        setState(() {
-          final next = Map<String, dynamic>.from(
-            _templates[roleKey] as Map? ?? const {},
-          );
-          next[permissionKey] = value;
-          _templates = Map<String, dynamic>.from(_templates)..[roleKey] = next;
-        });
-      },
     );
   }
 }

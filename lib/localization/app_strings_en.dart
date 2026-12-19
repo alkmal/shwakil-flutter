@@ -2148,7 +2148,7 @@ const Map<String, String> appStringsEn = {
   'screens_scan_card_screen.183':
       'The card was redeemed and the balance was added. Scan it again to view its new status.',
   'screens_scan_card_screen.155': 'Synced cards',
-  'screens_scan_card_screen.156': 'Last update',
+  'screens_scan_card_screen.156': 'Last offline card sync',
   'screens_scan_card_screen.157': 'Allowed period',
   'screens_scan_card_screen.158': '{minutes} minutes',
   'screens_scan_card_screen.159': 'Status',
@@ -3003,7 +3003,7 @@ const Map<String, String> appStringsEn = {
   'screens_home_screen.088': 'Open camera',
   'screens_home_screen.089': 'Sync status',
   'screens_home_screen.090': 'Status',
-  'screens_home_screen.091': 'Last sync',
+  'screens_home_screen.091': 'Last offline card sync',
   'screens_home_screen.092': 'No sync yet',
   'screens_home_screen.093': 'Current balance',
   'screens_home_screen.094':

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../services/index.dart';
 import '../utils/app_permissions.dart';
 import '../utils/app_theme.dart';
+import '../utils/date_time_formatter.dart';
 import '../utils/user_display_name.dart';
 import '../widgets/admin/admin_pagination_footer.dart';
 import '../widgets/admin/admin_load_error_card.dart';
@@ -35,6 +36,7 @@ class _AdminCardScanReportsScreenState
   int _page = 1;
   int _perPage = 12;
   int _pages = 1;
+  int _loadRequestId = 0;
   List<Map<String, dynamic>> _items = const [];
   Map<String, dynamic> _attendanceSummary = const {};
 
@@ -53,6 +55,7 @@ class _AdminCardScanReportsScreenState
   }
 
   Future<void> _load({int? page}) async {
+    final requestId = ++_loadRequestId;
     final targetPage = page ?? _page;
     setState(() {
       _loadError = null;
@@ -60,11 +63,12 @@ class _AdminCardScanReportsScreenState
     });
     try {
       final user = AuthService.peekCurrentUser() ?? await _auth.currentUser();
+      if (!mounted || requestId != _loadRequestId) return;
       final perms = AppPermissions.fromUser(user);
       final authorized =
           perms.hasAdminWorkspaceAccess && perms.canViewAdminCardScanReports;
       if (!authorized) {
-        if (!mounted) return;
+        if (!mounted || requestId != _loadRequestId) return;
         setState(() {
           _authorized = false;
           _loadError = null;
@@ -100,7 +104,7 @@ class _AdminCardScanReportsScreenState
         ),
       );
 
-      if (!mounted) return;
+      if (!mounted || requestId != _loadRequestId) return;
       setState(() {
         _authorized = true;
         _loadError = null;
@@ -112,7 +116,7 @@ class _AdminCardScanReportsScreenState
         _loading = false;
       });
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted || requestId != _loadRequestId) return;
       setState(() {
         _loadError = ErrorMessageService.sanitize(error);
         _loading = false;
@@ -431,117 +435,266 @@ class _AdminCardScanReportsScreenState
             ],
             const SizedBox(height: 16),
             Expanded(
-              child: RefreshIndicator(
-                onRefresh: () => _load(page: _page),
-                child: ListView.builder(
-                  itemCount: _items.length + 1,
-                  itemBuilder: (context, index) {
-                    if (index == _items.length) {
-                      return AdminPaginationFooter(
-                        currentPage: _page,
-                        totalPages: _pages,
-                        onPageChanged: (p) => _load(page: p),
-                      );
-                    }
-
-                    final item = _items[index];
-                    if (_attendanceMode) {
-                      return _buildAttendanceItem(item);
-                    }
-
-                    final user = Map<String, dynamic>.from(
-                      item['user'] as Map? ?? const {},
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  if (constraints.maxWidth >= 1100 && _items.isNotEmpty) {
+                    return RefreshIndicator(
+                      onRefresh: () => _load(page: _page),
+                      child: ListView(
+                        children: [
+                          _buildDesktopReportTable(),
+                          AdminPaginationFooter(
+                            currentPage: _page,
+                            totalPages: _pages,
+                            onPageChanged: (p) => _load(page: p),
+                          ),
+                        ],
+                      ),
                     );
-                    final displayName = UserDisplayName.fromMap(user);
-                    final scanCount = (item['scanCount'] as num?)?.toInt() ?? 0;
-                    final redeemCount =
-                        (item['redeemCount'] as num?)?.toInt() ?? 0;
-                    final scanWithoutUse =
-                        (item['scanWithoutUse'] as num?)?.toInt() ?? 0;
-                    final ratio =
-                        (item['redeemRatioPercent'] as num?)?.toDouble() ?? 0;
+                  }
+                  return RefreshIndicator(
+                    onRefresh: () => _load(page: _page),
+                    child: ListView.builder(
+                      itemCount: _items.isEmpty ? 2 : _items.length + 1,
+                      itemBuilder: (context, index) {
+                        if (_items.isEmpty && index == 0) {
+                          return _buildReportEmptyState();
+                        }
+                        if (index == _items.length) {
+                          return AdminPaginationFooter(
+                            currentPage: _page,
+                            totalPages: _pages,
+                            onPageChanged: (p) => _load(page: p),
+                          );
+                        }
 
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: ShwakelCard(
-                        onTap: () => _openUserLocations(item),
-                        padding: const EdgeInsets.all(16),
-                        color: AppTheme.surfaceElevated,
-                        borderColor: AppTheme.primary.withValues(alpha: 0.10),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 44,
-                              height: 44,
-                              decoration: BoxDecoration(
-                                color: AppTheme.primary.withValues(alpha: 0.10),
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                              child: const Icon(
-                                Icons.person_rounded,
-                                color: AppTheme.primary,
-                              ),
+                        final item = _items[index];
+                        if (_attendanceMode) {
+                          return _buildAttendanceItem(item);
+                        }
+
+                        final user = Map<String, dynamic>.from(
+                          item['user'] as Map? ?? const {},
+                        );
+                        final displayName = UserDisplayName.fromMap(user);
+                        final scanCount =
+                            (item['scanCount'] as num?)?.toInt() ?? 0;
+                        final redeemCount =
+                            (item['redeemCount'] as num?)?.toInt() ?? 0;
+                        final scanWithoutUse =
+                            (item['scanWithoutUse'] as num?)?.toInt() ?? 0;
+                        final ratio =
+                            (item['redeemRatioPercent'] as num?)?.toDouble() ??
+                            0;
+
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: ShwakelCard(
+                            onTap: () => _openUserLocations(item),
+                            padding: const EdgeInsets.all(16),
+                            color: AppTheme.surfaceElevated,
+                            borderColor: AppTheme.primary.withValues(
+                              alpha: 0.10,
                             ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    displayName,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: AppTheme.bodyBold,
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 44,
+                                  height: 44,
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.primary.withValues(
+                                      alpha: 0.10,
+                                    ),
+                                    borderRadius: BorderRadius.circular(14),
                                   ),
-                                  const SizedBox(height: 6),
-                                  Wrap(
-                                    spacing: 10,
-                                    runSpacing: 6,
+                                  child: const Icon(
+                                    Icons.person_rounded,
+                                    color: AppTheme.primary,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
-                                      _metricChip(
-                                        label: l.text('قراءات', 'Scans'),
-                                        value: '$scanCount',
-                                        color: AppTheme.primary,
+                                      Text(
+                                        displayName,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: AppTheme.bodyBold,
                                       ),
-                                      _metricChip(
-                                        label: l.text('استخدام', 'Used'),
-                                        value: '$redeemCount',
-                                        color: AppTheme.success,
-                                      ),
-                                      _metricChip(
-                                        label: l.text('بدون استخدام', 'Unused'),
-                                        value: '$scanWithoutUse',
-                                        color: AppTheme.warning,
-                                      ),
-                                      _metricChip(
-                                        label: l.text(
-                                          'نسبة الاستخدام',
-                                          'Usage rate',
-                                        ),
-                                        value: '${ratio.toStringAsFixed(2)}%',
-                                        color: AppTheme.accent,
+                                      const SizedBox(height: 6),
+                                      Wrap(
+                                        spacing: 10,
+                                        runSpacing: 6,
+                                        children: [
+                                          _metricChip(
+                                            label: l.text('قراءات', 'Scans'),
+                                            value: '$scanCount',
+                                            color: AppTheme.primary,
+                                          ),
+                                          _metricChip(
+                                            label: l.text('استخدام', 'Used'),
+                                            value: '$redeemCount',
+                                            color: AppTheme.success,
+                                          ),
+                                          _metricChip(
+                                            label: l.text(
+                                              'بدون استخدام',
+                                              'Unused',
+                                            ),
+                                            value: '$scanWithoutUse',
+                                            color: AppTheme.warning,
+                                          ),
+                                          _metricChip(
+                                            label: l.text(
+                                              'نسبة الاستخدام',
+                                              'Usage rate',
+                                            ),
+                                            value:
+                                                '${ratio.toStringAsFixed(2)}%',
+                                            color: AppTheme.accent,
+                                          ),
+                                        ],
                                       ),
                                     ],
                                   ),
-                                ],
-                              ),
+                                ),
+                                const SizedBox(width: 10),
+                                Icon(
+                                  l.isArabic
+                                      ? Icons.arrow_back_rounded
+                                      : Icons.arrow_forward_rounded,
+                                  color: AppTheme.textSecondary,
+                                ),
+                              ],
                             ),
-                            const SizedBox(width: 10),
-                            Icon(
-                              l.isArabic
-                                  ? Icons.arrow_back_rounded
-                                  : Icons.arrow_forward_rounded,
-                              color: AppTheme.textSecondary,
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
-                ),
+                          ),
+                        );
+                      },
+                    ),
+                  );
+                },
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildReportEmptyState() {
+    final l = context.loc;
+    final hasError = _loadError != null;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            hasError ? Icons.cloud_off_rounded : Icons.inbox_outlined,
+            size: 38,
+            color: AppTheme.textSecondary,
+          ),
+          const SizedBox(height: 12),
+          Text(
+            hasError
+                ? l.text(
+                    'تعذر تحميل سجلات التقرير',
+                    'Could not load report records',
+                  )
+                : l.text(
+                    'لا توجد سجلات ضمن الفترة أو الفلاتر الحالية',
+                    'No records match the current date range or filters',
+                  ),
+            textAlign: TextAlign.center,
+            style: AppTheme.bodyBold,
+          ),
+          if (hasError) ...[
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: () => _load(page: 1),
+              icon: const Icon(Icons.refresh_rounded),
+              label: Text(l.text('إعادة المحاولة', 'Retry')),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDesktopReportTable() {
+    final l = context.loc;
+    final columns = _attendanceMode
+        ? [
+            DataColumn(label: Text(l.text('الوقت', 'Date and time'))),
+            DataColumn(label: Text(l.text('الموظف', 'Employee'))),
+            DataColumn(label: Text(l.text('الحركة', 'Action'))),
+            DataColumn(label: Text(l.text('الباركود', 'Barcode'))),
+            DataColumn(label: Text(l.text('القارئ', 'Scanner'))),
+            DataColumn(label: Text(l.text('الموقع', 'Location'))),
+          ]
+        : [
+            DataColumn(label: Text(l.text('المستخدم', 'User'))),
+            DataColumn(label: Text(l.text('القراءات', 'Scans'))),
+            DataColumn(label: Text(l.text('الاستخدام', 'Used'))),
+            DataColumn(label: Text(l.text('بدون استخدام', 'Unused'))),
+            DataColumn(label: Text(l.text('نسبة الاستخدام', 'Usage rate'))),
+          ];
+    final rows = _items.map((item) {
+      if (_attendanceMode) {
+        final action = Map<String, dynamic>.from(
+          item['attendanceAction'] as Map? ?? const {},
+        );
+        return DataRow(
+          cells: [
+            DataCell(Text(DisplayDateTimeFormatter.format(item['createdAt']))),
+            DataCell(
+              Text(
+                item['employeeName']?.toString().trim().isNotEmpty == true
+                    ? item['employeeName'].toString()
+                    : l.text('موظف غير مسمى', 'Unnamed employee'),
+              ),
+            ),
+            DataCell(
+              Text(
+                action['label']?.toString() ??
+                    l.text('قراءة حضور', 'Attendance scan'),
+              ),
+            ),
+            DataCell(Text(item['barcode']?.toString() ?? '-')),
+            DataCell(Text(item['scannerName']?.toString() ?? '-')),
+            DataCell(Text(item['locationKey']?.toString() ?? '-')),
+          ],
+        );
+      }
+      final user = Map<String, dynamic>.from(item['user'] as Map? ?? const {});
+      return DataRow(
+        onSelectChanged: (_) => _openUserLocations(item),
+        cells: [
+          DataCell(Text(UserDisplayName.fromMap(user))),
+          DataCell(Text('${(item['scanCount'] as num?)?.toInt() ?? 0}')),
+          DataCell(Text('${(item['redeemCount'] as num?)?.toInt() ?? 0}')),
+          DataCell(Text('${(item['scanWithoutUse'] as num?)?.toInt() ?? 0}')),
+          DataCell(
+            Text(
+              '${((item['redeemRatioPercent'] as num?)?.toDouble() ?? 0).toStringAsFixed(2)}%',
+            ),
+          ),
+        ],
+      );
+    }).toList();
+    return ShwakelCard(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: DataTable(
+          columnSpacing: 26,
+          headingTextStyle: AppTheme.bodyBold,
+          dataTextStyle: AppTheme.bodyAction,
+          columns: columns,
+          rows: rows,
         ),
       ),
     );
@@ -706,7 +859,7 @@ class _AdminCardScanReportsScreenState
         children: [
           _metricChip(
             label: l.text('اليوم', 'Date'),
-            value: item['date']?.toString() ?? '',
+            value: DisplayDateTimeFormatter.formatDate(item['date']),
             color: AppTheme.primary,
           ),
           _metricChip(
@@ -719,12 +872,12 @@ class _AdminCardScanReportsScreenState
           ),
           _metricChip(
             label: l.text('الحضور', 'Check-in'),
-            value: item['firstCheckInAt']?.toString() ?? '-',
+            value: DisplayDateTimeFormatter.formatTime(item['firstCheckInAt']),
             color: AppTheme.success,
           ),
           _metricChip(
             label: l.text('الانصراف', 'Check-out'),
-            value: item['lastCheckOutAt']?.toString() ?? '-',
+            value: DisplayDateTimeFormatter.formatTime(item['lastCheckOutAt']),
             color: AppTheme.accent,
           ),
           _metricChip(
@@ -745,7 +898,7 @@ class _AdminCardScanReportsScreenState
     final system = item['attendanceSystem']?.toString().trim() ?? '';
     final barcode = item['barcode']?.toString() ?? '';
     final scanner = item['scannerName']?.toString().trim() ?? '';
-    final createdAt = item['createdAt']?.toString() ?? '';
+    final createdAt = DisplayDateTimeFormatter.format(item['createdAt']);
     final location =
         item['locationKey']?.toString() ?? l.text('غير متوفر', 'N/A');
     final action = Map<String, dynamic>.from(

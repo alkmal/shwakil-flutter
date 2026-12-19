@@ -2952,33 +2952,24 @@ class _CreateCardScreenState extends State<CreateCardScreen> {
               ),
               const SizedBox(height: 16),
             ],
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 190),
-                child: TextField(
-                  controller: _qtyC,
-                  keyboardType: TextInputType.number,
-                  onChanged: (_) => setState(() {}),
-                  decoration: InputDecoration(
-                    labelText: l.tr('screens_create_card_screen.037'),
-                    prefixIcon: const Icon(Icons.pin_rounded),
-                    helperText: _isTrialMode
-                        ? l.text(
-                            'المتاح: ${CurrencyFormatter.formatAmount(_trialCardsRemainingAmount)}.',
-                            'Available: ${CurrencyFormatter.formatAmount(_trialCardsRemainingAmount)}.',
-                          )
-                        : _isAttendanceCard
-                        ? l.text(
-                            'بطاقة واحدة لكل موظف.',
-                            'One card per employee.',
-                          )
-                        : l.text(
-                            'كل صفحة A4 تحتوي $_cardsPerA4Page بطاقة. الحد الأدنى $_minimumCardQuantity.',
-                            'Each A4 page contains $_cardsPerA4Page cards. Minimum: $_minimumCardQuantity.',
-                          ),
-                  ),
-                ),
+            TextField(
+              controller: _qtyC,
+              keyboardType: TextInputType.number,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                labelText: l.tr('screens_create_card_screen.037'),
+                prefixIcon: const Icon(Icons.pin_rounded),
+                helperText: _isTrialMode
+                    ? l.text(
+                        'المتاح: ${CurrencyFormatter.formatAmount(_trialCardsRemainingAmount)}.',
+                        'Available: ${CurrencyFormatter.formatAmount(_trialCardsRemainingAmount)}.',
+                      )
+                    : _isAttendanceCard
+                    ? l.text('بطاقة واحدة لكل موظف.', 'One card per employee.')
+                    : l.text(
+                        'كل صفحة A4 تحتوي $_cardsPerA4Page بطاقة. الحد الأدنى $_minimumCardQuantity.',
+                        'Each A4 page contains $_cardsPerA4Page cards. Minimum: $_minimumCardQuantity.',
+                      ),
               ),
             ),
             const SizedBox(height: 16),

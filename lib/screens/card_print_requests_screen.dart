@@ -1879,10 +1879,11 @@ class _CardPrintRequestsScreenState extends State<CardPrintRequestsScreen> {
         builder: (context, constraints) {
           final compact = constraints.maxWidth < 620;
           final actionButton = SizedBox(
-            width: compact ? double.infinity : 190,
+            width: compact ? double.infinity : 220,
             child: ShwakelButton(
               label: l.tr('screens_card_print_requests_screen.023'),
               icon: Icons.print_rounded,
+              fontSize: 14,
               onPressed: _showCreateRequestDialog,
             ),
           );

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../services/index.dart';
 import '../utils/app_permissions.dart';
 import '../utils/app_theme.dart';
+import '../utils/date_time_formatter.dart';
 import '../utils/user_display_name.dart';
 import '../widgets/app_sidebar.dart';
 import '../widgets/app_top_actions.dart';
@@ -584,13 +585,24 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
               },
             ),
             const SizedBox(height: 18),
-            ShwakelButton(
-              label: _isSending
-                  ? _t('screens_admin_notifications_screen.043')
-                  : _t('screens_admin_notifications_screen.044'),
-              icon: Icons.send_rounded,
-              isLoading: _isSending,
-              onPressed: _isSending ? null : _send,
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final width = constraints.maxWidth.clamp(0.0, 280.0).toDouble();
+                return Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: SizedBox(
+                    width: width,
+                    child: ShwakelButton(
+                      label: _isSending
+                          ? _t('screens_admin_notifications_screen.043')
+                          : _t('screens_admin_notifications_screen.044'),
+                      icon: Icons.send_rounded,
+                      isLoading: _isSending,
+                      onPressed: _isSending ? null : _send,
+                    ),
+                  ),
+                );
+              },
             ),
           ],
         ),
@@ -811,13 +823,91 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
               ),
             )
           else
-            ListView.separated(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: _recentBatches.length,
-              separatorBuilder: (context, index) => const SizedBox(height: 10),
-              itemBuilder: (context, index) =>
-                  _RecentAdminNotificationBatch(batch: _recentBatches[index]),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                if (constraints.maxWidth >= 900) {
+                  return SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: DataTable(
+                      columnSpacing: 28,
+                      headingTextStyle: AppTheme.bodyBold,
+                      dataTextStyle: AppTheme.bodyAction,
+                      columns: [
+                        DataColumn(
+                          label: Text(context.loc.text('العنوان', 'Title')),
+                        ),
+                        DataColumn(
+                          label: Text(context.loc.text('الفئة', 'Audience')),
+                        ),
+                        DataColumn(
+                          label: Text(
+                            context.loc.text('عدد المستلمين', 'Recipients'),
+                          ),
+                        ),
+                        DataColumn(
+                          label: Text(context.loc.text('المرسل', 'Sender')),
+                        ),
+                        DataColumn(
+                          label: Text(
+                            context.loc.text('التاريخ والوقت', 'Date and time'),
+                          ),
+                        ),
+                      ],
+                      rows: _recentBatches.map((batch) {
+                        final sender =
+                            batch['sentByDisplayName']
+                                    ?.toString()
+                                    .trim()
+                                    .isNotEmpty ==
+                                true
+                            ? batch['sentByDisplayName'].toString()
+                            : batch['sentByUsername']?.toString() ?? '-';
+                        return DataRow(
+                          cells: [
+                            DataCell(
+                              SizedBox(
+                                width: 220,
+                                child: Text(
+                                  batch['title']?.toString() ?? '',
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ),
+                            DataCell(
+                              Text(batch['targetLabel']?.toString() ?? '-'),
+                            ),
+                            DataCell(
+                              Text(
+                                '${(batch['recipientCount'] as num?)?.toInt() ?? 0}',
+                              ),
+                            ),
+                            DataCell(Text(sender)),
+                            DataCell(
+                              Text(
+                                DisplayDateTimeFormatter.format(
+                                  batch['createdAt'],
+                                ),
+                              ),
+                            ),
+                          ],
+                        );
+                      }).toList(),
+                    ),
+                  );
+                }
+                return ListView.separated(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: _recentBatches.length,
+                  separatorBuilder: (context, index) =>
+                      const SizedBox(height: 10),
+                  itemBuilder: (context, index) =>
+                      _RecentAdminNotificationBatch(
+                        batch: _recentBatches[index],
+                      ),
+                );
+              },
             ),
         ],
       ),
@@ -922,7 +1012,7 @@ class _RecentAdminNotificationBatch extends StatelessWidget {
                 _MiniPill(icon: Icons.person_rounded, label: sender),
               _MiniPill(
                 icon: Icons.schedule_rounded,
-                label: batch['createdAt']?.toString() ?? '',
+                label: DisplayDateTimeFormatter.format(batch['createdAt']),
               ),
             ],
           ),

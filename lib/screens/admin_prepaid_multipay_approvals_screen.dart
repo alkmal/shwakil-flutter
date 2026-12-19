@@ -4,6 +4,7 @@ import '../services/index.dart';
 import '../utils/app_permissions.dart';
 import '../utils/app_theme.dart';
 import '../utils/currency_formatter.dart';
+import '../utils/date_time_formatter.dart';
 import '../widgets/app_sidebar.dart';
 import '../widgets/app_top_actions.dart';
 import '../widgets/admin/admin_load_error_card.dart';
@@ -586,14 +587,19 @@ class _AdminPrepaidMultipayApprovalsScreenState
                       ),
                     )
                   else
-                    ListView.separated(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: _cards.length,
-                      separatorBuilder: (context, index) =>
-                          const SizedBox(height: 12),
-                      itemBuilder: (context, index) =>
-                          _buildApprovalCard(_cards[index]),
+                    LayoutBuilder(
+                      builder: (context, constraints) =>
+                          constraints.maxWidth >= 1100
+                          ? _buildApprovalTable()
+                          : ListView.separated(
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              itemCount: _cards.length,
+                              separatorBuilder: (context, index) =>
+                                  const SizedBox(height: 12),
+                              itemBuilder: (context, index) =>
+                                  _buildApprovalCard(_cards[index]),
+                            ),
                     ),
                 ],
               ],
@@ -685,6 +691,155 @@ class _AdminPrepaidMultipayApprovalsScreenState
     );
   }
 
+  Widget _buildApprovalTable() {
+    final l = context.loc;
+    return ShwakelCard(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: DataTable(
+          columnSpacing: 24,
+          headingRowHeight: 48,
+          dataRowMinHeight: 58,
+          dataRowMaxHeight: 76,
+          headingTextStyle: AppTheme.bodyBold,
+          dataTextStyle: AppTheme.bodyAction,
+          columns: [
+            DataColumn(label: Text(l.text('بطاقة', 'Card'))),
+            DataColumn(label: Text(l.text('المالك', 'Owner'))),
+            DataColumn(label: Text(l.text('الرصيد', 'Balance'))),
+            DataColumn(label: Text(l.text('الحالة', 'Status'))),
+            DataColumn(label: Text(l.text('تاريخ الانتهاء', 'Expires'))),
+            DataColumn(label: Text(l.text('الإجراءات', 'Actions'))),
+          ],
+          rows: _cards.map((card) {
+            final ownerName = card['ownerFullName']?.toString().trim() ?? '';
+            final ownerUsername =
+                card['ownerUsername']?.toString().trim() ?? '';
+            final status = card['status']?.toString() ?? '';
+            return DataRow(
+              cells: [
+                DataCell(
+                  SizedBox(
+                    width: 190,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          card['label']?.toString() ??
+                              l.text('بطاقة دفع مسبق', 'Prepaid card'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTheme.bodyBold,
+                        ),
+                        Text(
+                          card['cardNumber']?.toString() ?? '',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTheme.caption.copyWith(
+                            color: AppTheme.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                DataCell(
+                  SizedBox(
+                    width: 160,
+                    child: Text(
+                      [
+                        ownerName,
+                        if (ownerUsername.isNotEmpty) '@$ownerUsername',
+                      ].where((part) => part.isNotEmpty).join(' · '),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+                DataCell(
+                  Text(
+                    CurrencyFormatter.ils(
+                      (card['balance'] as num?)?.toDouble() ?? 0,
+                    ),
+                  ),
+                ),
+                DataCell(Text(_statusLabel(status))),
+                DataCell(Text(card['expiryLabel']?.toString() ?? '-')),
+                DataCell(_buildApprovalTableActions(card, status)),
+              ],
+            );
+          }).toList(),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildApprovalTableActions(Map<String, dynamic> card, String status) {
+    final acting = _actingCardId == card['id']?.toString();
+    Widget action({
+      required String tooltip,
+      required IconData icon,
+      required VoidCallback onPressed,
+      Color? color,
+    }) => IconButton(
+      tooltip: tooltip,
+      visualDensity: VisualDensity.compact,
+      onPressed: acting ? null : onPressed,
+      icon: Icon(icon, color: color),
+    );
+
+    return Wrap(
+      spacing: 2,
+      children: [
+        if (status == 'pending_approval') ...[
+          action(
+            tooltip: 'اعتماد',
+            icon: Icons.check_circle_outline_rounded,
+            color: AppTheme.success,
+            onPressed: () => _reviewCard(card, 'approve'),
+          ),
+          action(
+            tooltip: 'رفض',
+            icon: Icons.cancel_outlined,
+            color: AppTheme.error,
+            onPressed: () => _reviewCard(card, 'reject'),
+          ),
+        ],
+        if (status == 'active')
+          action(
+            tooltip: 'تجميد',
+            icon: Icons.pause_circle_outline_rounded,
+            onPressed: () => _setCardStatus(card, 'freeze'),
+          ),
+        if (status == 'frozen')
+          action(
+            tooltip: 'تفعيل',
+            icon: Icons.play_circle_outline_rounded,
+            onPressed: () => _setCardStatus(card, 'activate'),
+          ),
+        if (['pending_approval', 'active', 'frozen'].contains(status))
+          action(
+            tooltip: 'إلغاء',
+            icon: Icons.block_rounded,
+            color: AppTheme.error,
+            onPressed: () => _cancelCard(card),
+          ),
+        action(
+          tooltip: 'تعديل الرصيد',
+          icon: Icons.account_balance_wallet_outlined,
+          onPressed: () => _adjustBalance(card),
+        ),
+        action(
+          tooltip: 'إشعارات البطاقة',
+          icon: Icons.notifications_active_outlined,
+          onPressed: () => _configureNotifications(card),
+        ),
+      ],
+    );
+  }
+
   Widget _buildApprovalCard(Map<String, dynamic> card) {
     final l = context.loc;
     final acting = _actingCardId == card['id']?.toString();
@@ -747,7 +902,10 @@ class _AdminPrepaidMultipayApprovalsScreenState
                 ),
               ),
               _info('الانتهاء', card['expiryLabel']?.toString() ?? '-'),
-              _info('أنشئت', card['createdAt']?.toString() ?? '-'),
+              _info(
+                l.text('أنشئت', 'Created'),
+                DisplayDateTimeFormatter.format(card['createdAt']),
+              ),
             ],
           ),
           if ((card['approvalNote']?.toString().trim() ?? '').isNotEmpty) ...[

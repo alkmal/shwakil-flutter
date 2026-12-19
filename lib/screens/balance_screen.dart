@@ -7,6 +7,7 @@ import '../services/index.dart';
 import '../utils/app_permissions.dart';
 import '../utils/app_theme.dart';
 import '../utils/currency_formatter.dart';
+import '../utils/date_time_formatter.dart';
 import '../utils/user_display_name.dart';
 import '../widgets/admin/admin_pagination_footer.dart';
 import '../widgets/app_sidebar.dart';
@@ -32,6 +33,8 @@ class _BalanceScreenState extends State<BalanceScreen>
   List<dynamic> _transactions = const [];
   bool _isLoading = true;
   bool _isRefreshing = false;
+  String? _balanceLoadError;
+  int _balanceLoadRequestId = 0;
   _BalanceAuditFilter _auditFilter = _BalanceAuditFilter.all;
   int _page = 1;
   static const int _perPage = 8;
@@ -136,7 +139,9 @@ class _BalanceScreenState extends State<BalanceScreen>
   void didPopNext() => _loadBalance();
 
   Future<void> _loadBalance() async {
+    final requestId = ++_balanceLoadRequestId;
     final cachedUser = await AuthService().currentUser();
+    if (!mounted || requestId != _balanceLoadRequestId) return;
     final cachedPermissions = AppPermissions.fromUser(cachedUser);
     if (!cachedPermissions.canAccessRegulatedWalletFeatures) {
       if (!mounted) {
@@ -146,6 +151,7 @@ class _BalanceScreenState extends State<BalanceScreen>
         _user = cachedUser;
         _balanceSummary = const {};
         _transactions = const [];
+        _balanceLoadError = null;
         _isLoading = false;
         _isRefreshing = false;
       });
@@ -158,6 +164,7 @@ class _BalanceScreenState extends State<BalanceScreen>
       // workspace immediately and refresh its statement in the background.
       if (cachedUser != null) _isLoading = false;
       _isRefreshing = true;
+      _balanceLoadError = null;
     });
     final requestedPage = _page;
     try {
@@ -168,10 +175,13 @@ class _BalanceScreenState extends State<BalanceScreen>
           perPage: _perPage,
           printingDebtOnly: _auditFilter == _BalanceAuditFilter.printingDebt,
         ),
-        _apiService.getTopupRequestSettings(),
+        _apiService.getTopupRequestSettings().catchError(
+          (Object _) => <String, dynamic>{},
+        ),
       ]);
       final data = Map<String, dynamic>.from(results[0] as Map);
       final topupSettings = Map<String, dynamic>.from(results[1] as Map);
+      if (!mounted || requestId != _balanceLoadRequestId) return;
       final pagination = Map<String, dynamic>.from(
         data['pagination'] as Map? ?? const {},
       );
@@ -179,12 +189,12 @@ class _BalanceScreenState extends State<BalanceScreen>
       final currentPage = (pagination['currentPage'] as num?)?.toInt() ?? 1;
       final normalizedPage = currentPage.clamp(1, lastPage);
       if (requestedPage > lastPage && lastPage > 0) {
-        if (!mounted) return;
+        if (!mounted || requestId != _balanceLoadRequestId) return;
         setState(() => _page = lastPage);
         await _loadBalance();
         return;
       }
-      if (!mounted) return;
+      if (!mounted || requestId != _balanceLoadRequestId) return;
       setState(() {
         _user = Map<String, dynamic>.from(
           data['user'] as Map? ?? <String, dynamic>{},
@@ -195,17 +205,21 @@ class _BalanceScreenState extends State<BalanceScreen>
         _balanceSummary = Map<String, dynamic>.from(
           data['summary'] as Map? ?? const {},
         );
-        _topupRequestEnabled = topupSettings['enabled'] == true;
+        if (topupSettings.containsKey('enabled')) {
+          _topupRequestEnabled = topupSettings['enabled'] == true;
+        }
         _page = normalizedPage;
         _lastPage = lastPage;
         _isLoading = false;
         _isRefreshing = false;
+        _balanceLoadError = null;
       });
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted || requestId != _balanceLoadRequestId) return;
       setState(() {
         _isLoading = false;
         _isRefreshing = false;
+        _balanceLoadError = ErrorMessageService.sanitize(error);
       });
       _showMessage(
         ErrorMessageService.sanitize(error),
@@ -1083,7 +1097,46 @@ class _BalanceScreenState extends State<BalanceScreen>
                         _buildAuditFilters(compact: isCompact),
                         const SizedBox(height: 14),
                       ],
-                      if (_transactions.isEmpty)
+                      if (_transactions.isEmpty && _isRefreshing)
+                        const Center(
+                          child: Padding(
+                            padding: EdgeInsets.all(28),
+                            child: CircularProgressIndicator(),
+                          ),
+                        )
+                      else if (_transactions.isEmpty &&
+                          _balanceLoadError != null)
+                        ShwakelCard(
+                          padding: const EdgeInsets.all(18),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                context.loc.text(
+                                  'تعذر تحميل آخر الحركات',
+                                  'Could not load recent transactions',
+                                ),
+                                style: AppTheme.bodyBold,
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                _balanceLoadError!,
+                                style: AppTheme.bodyAction.copyWith(
+                                  color: AppTheme.textSecondary,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              TextButton.icon(
+                                onPressed: _loadBalance,
+                                icon: const Icon(Icons.refresh_rounded),
+                                label: Text(
+                                  context.loc.text('إعادة المحاولة', 'Retry'),
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      else if (_transactions.isEmpty)
                         _buildEmptyState()
                       else ...[
                         _buildHistoryResultsHeader(),
@@ -1865,8 +1918,9 @@ class _BalanceScreenState extends State<BalanceScreen>
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      transaction['createdAt']?.toString() ?? '-',
-                      style: AppTheme.caption.copyWith(
+                      DisplayDateTimeFormatter.format(transaction['createdAt']),
+                      style: AppTheme.bodyAction.copyWith(
+                        fontSize: 13,
                         color: AppTheme.textSecondary,
                       ),
                     ),
@@ -2191,7 +2245,9 @@ class _BalanceScreenState extends State<BalanceScreen>
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            transaction['createdAt']?.toString() ?? '-',
+                            DisplayDateTimeFormatter.format(
+                              transaction['createdAt'],
+                            ),
                             style: AppTheme.caption.copyWith(
                               color: AppTheme.textSecondary,
                             ),
@@ -2309,25 +2365,36 @@ class _BalanceScreenState extends State<BalanceScreen>
   }
 
   Widget _buildHistoryDetailRow(String label, String value, Color valueColor) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: Text(
-            label,
-            style: AppTheme.caption.copyWith(color: AppTheme.textSecondary),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final stacked = constraints.maxWidth < 430;
+        final labelWidget = Text(
+          label,
+          style: AppTheme.bodyAction.copyWith(
+            fontSize: 13,
+            color: AppTheme.textSecondary,
           ),
-        ),
-        const SizedBox(width: 12),
-        Flexible(
-          flex: 2,
-          child: Text(
-            value,
-            textAlign: TextAlign.end,
-            style: AppTheme.bodyBold.copyWith(color: valueColor),
-          ),
-        ),
-      ],
+        );
+        final valueWidget = Text(
+          value,
+          textAlign: stacked ? TextAlign.start : TextAlign.end,
+          style: AppTheme.bodyBold.copyWith(color: valueColor),
+        );
+        if (stacked) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [labelWidget, const SizedBox(height: 3), valueWidget],
+          );
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(flex: 2, child: labelWidget),
+            const SizedBox(width: 12),
+            Expanded(flex: 3, child: valueWidget),
+          ],
+        );
+      },
     );
   }
 

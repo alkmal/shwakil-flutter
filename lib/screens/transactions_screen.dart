@@ -6,6 +6,7 @@ import '../services/index.dart';
 import '../utils/app_permissions.dart';
 import '../utils/app_theme.dart';
 import '../utils/currency_formatter.dart';
+import '../utils/date_time_formatter.dart';
 import '../widgets/admin/admin_pagination_footer.dart';
 import '../widgets/app_sidebar.dart';
 import '../widgets/app_top_actions.dart';
@@ -265,43 +266,131 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
         onRefresh: _loadTransactions,
         child: ResponsiveScaffoldContainer(
           padding: AppTheme.pagePadding(context, top: 18),
-          child: ListView.separated(
-            physics: const AlwaysScrollableScrollPhysics(),
-            itemCount: _isLoading || _transactions.isEmpty
-                ? 1
-                : _transactions.length + 1,
-            separatorBuilder: (context, index) => const SizedBox(height: 12),
-            itemBuilder: (context, index) {
-              if (_isLoading) {
-                return const Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(40),
-                    child: CircularProgressIndicator(),
-                  ),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final useTable = constraints.maxWidth >= 1050;
+              if (useTable && !_isLoading && _transactions.isNotEmpty) {
+                return ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  children: [
+                    _buildDesktopTransactionTable(),
+                    const SizedBox(height: 12),
+                    AdminPaginationFooter(
+                      currentPage: _page,
+                      lastPage: _lastPage,
+                      totalItems: _totalTransactions,
+                      itemsPerPage: _perPage,
+                      onPageChanged: (page) {
+                        setState(() => _page = page);
+                        _loadTransactions();
+                      },
+                    ),
+                  ],
                 );
               }
 
-              if (_transactions.isEmpty) {
-                return _buildEmptyState();
-              }
+              return ListView.separated(
+                physics: const AlwaysScrollableScrollPhysics(),
+                itemCount: _isLoading || _transactions.isEmpty
+                    ? 1
+                    : _transactions.length + 1,
+                separatorBuilder: (context, index) =>
+                    const SizedBox(height: 12),
+                itemBuilder: (context, index) {
+                  if (_isLoading) {
+                    return const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(40),
+                        child: CircularProgressIndicator(),
+                      ),
+                    );
+                  }
 
-              if (index < _transactions.length) {
-                final tx = _transactions[index];
-                return _buildLedgerTransactionCard(tx);
-              }
+                  if (_transactions.isEmpty) {
+                    return _buildEmptyState();
+                  }
 
-              return AdminPaginationFooter(
-                currentPage: _page,
-                lastPage: _lastPage,
-                totalItems: _totalTransactions,
-                itemsPerPage: _perPage,
-                onPageChanged: (page) {
-                  setState(() => _page = page);
-                  _loadTransactions();
+                  if (index < _transactions.length) {
+                    final tx = _transactions[index];
+                    return _buildLedgerTransactionCard(tx);
+                  }
+
+                  return AdminPaginationFooter(
+                    currentPage: _page,
+                    lastPage: _lastPage,
+                    totalItems: _totalTransactions,
+                    itemsPerPage: _perPage,
+                    onPageChanged: (page) {
+                      setState(() => _page = page);
+                      _loadTransactions();
+                    },
+                  );
                 },
               );
             },
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDesktopTransactionTable() {
+    final l = context.loc;
+    return ShwakelCard(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: DataTable(
+          columnSpacing: 28,
+          headingTextStyle: AppTheme.bodyBold,
+          dataTextStyle: AppTheme.bodyAction,
+          columns: [
+            DataColumn(label: Text(l.text('التاريخ والوقت', 'Date and time'))),
+            DataColumn(label: Text(l.text('العملية', 'Transaction'))),
+            DataColumn(label: Text(l.text('المبلغ', 'Amount'))),
+            DataColumn(label: Text(l.text('الرسوم', 'Fee'))),
+            DataColumn(label: Text(l.text('التغيير', 'Balance change'))),
+            DataColumn(label: Text(l.text('الرصيد بعد', 'Balance after'))),
+          ],
+          rows: _transactions.map((tx) {
+            final metadata = Map<String, dynamic>.from(
+              tx['metadata'] as Map? ?? const {},
+            );
+            final amount = (tx['amount'] as num?)?.toDouble() ?? 0;
+            final fee = (tx['fee'] as num?)?.toDouble() ?? 0;
+            final delta = (tx['balanceDelta'] as num?)?.toDouble() ?? 0;
+            final balanceAfter = (tx['balanceAfter'] as num?)?.toDouble() ?? 0;
+            return DataRow(
+              onSelectChanged: (_) => _showTransactionDetails(tx),
+              cells: [
+                DataCell(
+                  Text(DisplayDateTimeFormatter.format(tx['createdAt'])),
+                ),
+                DataCell(
+                  Text(
+                    _transactionTypeLabel(
+                      tx['type']?.toString() ?? '',
+                      metadata,
+                    ),
+                  ),
+                ),
+                DataCell(Text(CurrencyFormatter.ils(amount))),
+                DataCell(Text(CurrencyFormatter.ils(fee))),
+                DataCell(
+                  Text(
+                    '${delta >= 0 ? '+' : '-'}${CurrencyFormatter.ils(delta.abs())}',
+                    style: AppTheme.bodyBold.copyWith(
+                      color: _transactionAccentColor(
+                        tx['type']?.toString() ?? '',
+                        delta,
+                      ),
+                    ),
+                  ),
+                ),
+                DataCell(Text(CurrencyFormatter.ils(balanceAfter))),
+              ],
+            );
+          }).toList(),
         ),
       ),
     );
@@ -853,8 +942,9 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      tx['createdAt']?.toString() ?? '-',
-                      style: AppTheme.caption.copyWith(
+                      DisplayDateTimeFormatter.format(tx['createdAt']),
+                      style: AppTheme.bodyAction.copyWith(
+                        fontSize: 13,
                         color: AppTheme.textSecondary,
                       ),
                     ),
@@ -946,7 +1036,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            tx['createdAt']?.toString() ?? '-',
+                            DisplayDateTimeFormatter.format(tx['createdAt']),
                             style: AppTheme.caption.copyWith(
                               color: AppTheme.textSecondary,
                             ),
@@ -1068,25 +1158,36 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
   }
 
   Widget _buildDetailRow(String label, String value, Color valueColor) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: Text(
-            label,
-            style: AppTheme.caption.copyWith(color: AppTheme.textSecondary),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final stacked = constraints.maxWidth < 430;
+        final labelWidget = Text(
+          label,
+          style: AppTheme.bodyAction.copyWith(
+            fontSize: 13,
+            color: AppTheme.textSecondary,
           ),
-        ),
-        const SizedBox(width: 12),
-        Flexible(
-          flex: 2,
-          child: Text(
-            value,
-            textAlign: TextAlign.end,
-            style: AppTheme.bodyBold.copyWith(color: valueColor),
-          ),
-        ),
-      ],
+        );
+        final valueWidget = Text(
+          value,
+          textAlign: stacked ? TextAlign.start : TextAlign.end,
+          style: AppTheme.bodyBold.copyWith(color: valueColor),
+        );
+        if (stacked) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [labelWidget, const SizedBox(height: 3), valueWidget],
+          );
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(flex: 2, child: labelWidget),
+            const SizedBox(width: 12),
+            Expanded(flex: 3, child: valueWidget),
+          ],
+        );
+      },
     );
   }
 

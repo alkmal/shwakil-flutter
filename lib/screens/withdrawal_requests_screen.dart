@@ -3,12 +3,12 @@ import 'dart:convert';
 
 import '../utils/picked_file_content.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../services/index.dart';
 import '../utils/app_permissions.dart';
 import '../utils/app_theme.dart';
 import '../utils/currency_formatter.dart';
+import '../utils/date_time_formatter.dart';
 import '../utils/user_display_name.dart';
 import '../widgets/admin/admin_pagination_footer.dart';
 import '../widgets/app_sidebar.dart';
@@ -455,11 +455,24 @@ class _WithdrawalRequestsScreenState extends State<WithdrawalRequestsScreen> {
                     ],
                   ),
                 ),
-                Text(
-                  CurrencyFormatter.ils(
-                    (request['amount'] as num?)?.toDouble() ?? 0,
-                  ),
-                  style: AppTheme.h3.copyWith(color: AppTheme.primary),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      l.text('الصافي المحول', 'Net payout'),
+                      style: AppTheme.caption.copyWith(
+                        color: AppTheme.textSecondary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      CurrencyFormatter.ils(
+                        (request['amount'] as num?)?.toDouble() ?? 0,
+                      ),
+                      style: AppTheme.h3.copyWith(color: AppTheme.primary),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -480,6 +493,20 @@ class _WithdrawalRequestsScreenState extends State<WithdrawalRequestsScreen> {
               _infoLine(
                 l.tr('screens_withdrawal_requests_screen.012'),
                 request['bankName'] ?? '-',
+              ),
+            if (((request['feeAmount'] as num?)?.toDouble() ?? 0) > 0)
+              _infoLine(
+                l.text('رسوم السحب', 'Withdrawal fee'),
+                CurrencyFormatter.ils(
+                  (request['feeAmount'] as num?)?.toDouble() ?? 0,
+                ),
+              ),
+            if (request['totalDeduction'] is num)
+              _infoLine(
+                l.text('إجمالي الخصم من الرصيد', 'Total balance deduction'),
+                CurrencyFormatter.ils(
+                  (request['totalDeduction'] as num).toDouble(),
+                ),
               ),
             if ((request['notes']?.toString() ?? '').isNotEmpty)
               _infoLine(
@@ -596,19 +623,31 @@ class _WithdrawalRequestsScreenState extends State<WithdrawalRequestsScreen> {
   Widget _infoLine(String label, String value) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 120,
-            child: Text(
-              label,
-              style: AppTheme.caption.copyWith(color: AppTheme.textSecondary),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(child: Text(value, style: AppTheme.bodyText)),
-        ],
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final labelStyle = AppTheme.caption.copyWith(
+            color: AppTheme.textSecondary,
+            fontWeight: FontWeight.w700,
+          );
+          if (constraints.maxWidth < 360) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: labelStyle),
+                const SizedBox(height: 3),
+                Text(value, style: AppTheme.bodyText),
+              ],
+            );
+          }
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(width: 132, child: Text(label, style: labelStyle)),
+              const SizedBox(width: 12),
+              Expanded(child: Text(value, style: AppTheme.bodyText)),
+            ],
+          );
+        },
       ),
     );
   }
@@ -736,11 +775,7 @@ class _WithdrawalRequestsScreenState extends State<WithdrawalRequestsScreen> {
   }
 
   String _formatDate(String? raw) {
-    final parsed = DateTime.tryParse(raw ?? '');
-    if (parsed == null) {
-      return '-';
-    }
-    return DateFormat('yyyy/MM/dd - HH:mm').format(parsed.toLocal());
+    return DisplayDateTimeFormatter.format(raw);
   }
 
   void _submitSearch() {

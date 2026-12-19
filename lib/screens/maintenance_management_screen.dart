@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../services/index.dart';
 import '../utils/app_permissions.dart';
 import '../utils/app_theme.dart';
+import '../utils/date_time_formatter.dart';
 import '../widgets/app_sidebar.dart';
 import '../widgets/responsive_scaffold_container.dart';
 import '../widgets/shwakel_card.dart';
@@ -794,7 +795,7 @@ class _MaintenanceManagementScreenState
       LayoutBuilder(
         builder: (context, constraints) {
           final latestOrders = _orders.take(8).toList();
-          return constraints.maxWidth >= 900
+          return constraints.maxWidth >= 1080
               ? _ordersTable(latestOrders)
               : Column(children: latestOrders.map(_orderCard).toList());
         },
@@ -838,7 +839,7 @@ class _MaintenanceManagementScreenState
         )
       else
         LayoutBuilder(
-          builder: (context, constraints) => constraints.maxWidth >= 900
+          builder: (context, constraints) => constraints.maxWidth >= 1080
               ? _ordersTable(_orders)
               : Column(children: _orders.map(_orderCard).toList()),
         ),
@@ -1104,67 +1105,103 @@ class _MaintenanceManagementScreenState
 
   Widget _ordersTable(List<Map<String, dynamic>> orders) => ShwakelCard(
     padding: const EdgeInsets.all(8),
-    child: SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: DataTable(
-        headingRowColor: WidgetStatePropertyAll(
-          AppTheme.primary.withValues(alpha: 0.08),
-        ),
-        columns: [
-          DataColumn(label: Text(context.loc.text('رقم الطلب', 'Order'))),
-          DataColumn(
-            label: Text(context.loc.text('تاريخ الاستلام', 'Received')),
+    child: Scrollbar(
+      thumbVisibility: true,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: DataTable(
+          headingRowColor: WidgetStatePropertyAll(
+            AppTheme.primary.withValues(alpha: 0.08),
           ),
-          DataColumn(label: Text(context.loc.text('العميل', 'Customer'))),
-          DataColumn(label: Text(context.loc.text('الجهاز', 'Device'))),
-          DataColumn(label: Text(context.loc.text('الفني', 'Technician'))),
-          DataColumn(label: Text(context.loc.text('الحالة', 'Status'))),
-          DataColumn(label: Text(context.loc.text('الإجمالي', 'Total'))),
-        ],
-        rows: orders.map((order) {
-          final received = DateTime.tryParse(
-            order['createdAt']?.toString() ?? '',
-          )?.toLocal();
-          final dateLabel = received == null
-              ? '—'
-              : '${received.day.toString().padLeft(2, '0')}/${received.month.toString().padLeft(2, '0')}/${received.year}';
-          final device = [
-            order['brand']?.toString(),
-            order['model']?.toString(),
-          ].where((part) => part != null && part.trim().isNotEmpty).join(' ');
-          return DataRow(
-            onSelectChanged: (_) => _details(order),
-            cells: [
-              DataCell(Text(order['orderNumber']?.toString() ?? '—')),
-              DataCell(Text(dateLabel)),
-              DataCell(
-                Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(order['customerName']?.toString() ?? '—'),
-                    Text(
-                      order['customerPhone']?.toString() ?? '',
-                      style: AppTheme.caption,
+          columnSpacing: 22,
+          headingTextStyle: AppTheme.bodyBold,
+          dataTextStyle: AppTheme.bodyAction,
+          columns: [
+            DataColumn(label: Text(context.loc.text('رقم الطلب', 'Order'))),
+            DataColumn(
+              label: Text(context.loc.text('تاريخ الاستلام', 'Received')),
+            ),
+            DataColumn(label: Text(context.loc.text('العميل', 'Customer'))),
+            DataColumn(label: Text(context.loc.text('الجهاز', 'Device'))),
+            DataColumn(label: Text(context.loc.text('الفني', 'Technician'))),
+            DataColumn(label: Text(context.loc.text('الحالة', 'Status'))),
+            DataColumn(label: Text(context.loc.text('الإجمالي', 'Total'))),
+          ],
+          rows: orders.map((order) {
+            final dateLabel = DisplayDateTimeFormatter.format(
+              order['createdAt'],
+            );
+            final device = [
+              order['brand']?.toString(),
+              order['model']?.toString(),
+            ].where((part) => part != null && part.trim().isNotEmpty).join(' ');
+            return DataRow(
+              onSelectChanged: (_) => _details(order),
+              cells: [
+                DataCell(
+                  SizedBox(
+                    width: 92,
+                    child: Text(
+                      order['orderNumber']?.toString() ?? '—',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                  ],
+                  ),
                 ),
-              ),
-              DataCell(
-                Text(
-                  [order['deviceType']?.toString(), device]
-                      .where((part) => part != null && part.trim().isNotEmpty)
-                      .join(' • '),
+                DataCell(SizedBox(width: 135, child: Text(dateLabel))),
+                DataCell(
+                  SizedBox(
+                    width: 160,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          order['customerName']?.toString() ?? '—',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        Text(
+                          order['customerPhone']?.toString() ?? '',
+                          style: AppTheme.bodyAction.copyWith(
+                            fontSize: 13,
+                            color: AppTheme.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
-              DataCell(
-                Text(_map(order['assignedTo'])['name']?.toString() ?? '—'),
-              ),
-              DataCell(_statusChip(order['status']?.toString() ?? '')),
-              DataCell(Text(_money(order['total']))),
-            ],
-          );
-        }).toList(),
+                DataCell(
+                  SizedBox(
+                    width: 160,
+                    child: Text(
+                      [order['deviceType']?.toString(), device]
+                          .where(
+                            (part) => part != null && part.trim().isNotEmpty,
+                          )
+                          .join(' • '),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+                DataCell(
+                  SizedBox(
+                    width: 130,
+                    child: Text(
+                      _map(order['assignedTo'])['name']?.toString() ?? '—',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+                DataCell(_statusChip(order['status']?.toString() ?? '')),
+                DataCell(Text(_money(order['total']))),
+              ],
+            );
+          }).toList(),
+        ),
       ),
     ),
   );
